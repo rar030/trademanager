@@ -4,11 +4,51 @@ Trade Manager — Backtest + Mesas Proprietárias
 Execute: python app.py  |  Acesse: http://localhost:9000
 """
 import os, sqlite3, webbrowser, threading
-from flask import Flask, jsonify, request, render_template, g
+from flask import Flask, jsonify, request, render_template, g, session, redirect, url_for
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH  = os.path.join(BASE_DIR, "backtest.db")
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "trade-manager-secret-key-2026")
+
+ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
+ADMIN_PASS = os.environ.get("ADMIN_PASS", "123456")
+
+@app.before_request
+def require_login():
+    public_endpoints = ['login', 'static']
+    if request.endpoint in public_endpoints:
+        return None
+    if not session.get("logged_in"):
+        if request.path.startswith('/api/'):
+            return jsonify({"error": "Não autorizado"}), 401
+        return redirect(url_for('login'))
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if session.get("logged_in"):
+        return redirect(url_for("index"))
+    if request.method == "POST":
+        data = request.form if request.form else (request.get_json(silent=True) or {})
+        user = data.get("username", "").strip()
+        pwd = data.get("password", "").strip()
+        if user == ADMIN_USER and pwd == ADMIN_PASS:
+            session["logged_in"] = True
+            session["user"] = user
+            if request.is_json:
+                return jsonify({"ok": True})
+            return redirect(url_for("index"))
+        else:
+            error = "Usuário ou senha incorretos."
+            if request.is_json:
+                return jsonify({"error": error}), 400
+    return render_template("login.html", error=error)
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 def get_db():
     db = getattr(g, "_database", None)

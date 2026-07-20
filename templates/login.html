@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — Trade Manager</title>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #161616;
+  --bg3: #1e1e1e;
+  --border: #2a2a2a;
+  --border2: #333;
+  --text: #e8e8e8;
+  --text2: #888;
+  --text3: #555;
+  --gold: #d4a842;
+  --gold-hover: #e5b953;
+  --red-dim: #2e1010;
+  --red-t: #f08080;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.login-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  background: var(--gold);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 4px 12px rgba(212, 168, 66, 0.25);
+}
+.logo-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.logo-sub {
+  font-size: 12px;
+  color: var(--text2);
+}
+.login-header {
+  margin-bottom: 24px;
+}
+.login-header h1 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.login-header p {
+  font-size: 13px;
+  color: var(--text2);
+}
+.error-alert {
+  background: var(--red-dim);
+  border: 1px solid var(--border2);
+  color: var(--red-t);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-group {
+  margin-bottom: 18px;
+}
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.form-group input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-group input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 168, 66, 0.15);
+}
+.btn-submit {
+  width: 100%;
+  background: var(--gold);
+  color: #0f0f0f;
+  border: none;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  margin-top: 8px;
+}
+.btn-submit:hover {
+  background: var(--gold-hover);
+}
+.btn-submit:active {
+  transform: scale(0.99);
+}
+.login-footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text3);
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+</style>
+</head>
+<body>
+<div class="login-card">
+  <div class="logo-container">
+    <div class="logo-icon">📊</div>
+    <div>
+      <div class="logo-title">Trade Manager</div>
+      <div class="logo-sub">Backtest + Mesas</div>
+    </div>
+  </div>
+
+  <div class="login-header">
+    <h1>Acesso Restrito</h1>
+    <p>Insira suas credenciais para entrar no sistema.</p>
+  </div>
+
+  {% if error %}
+  <div class="error-alert">
+    <span>⚠️</span> {{ error }}
+  </div>
+  {% endif %}
+
+  <form action="/login" method="POST">
+    <div class="form-group">
+      <label for="username">Usuário</label>
+      <input type="text" id="username" name="username" placeholder="Ex: admin" required autofocus autocomplete="username">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Senha</label>
+      <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+    </div>
+
+    <button type="submit" class="btn-submit">Entrar no Sistema</button>
+  </form>
+
+  <div class="login-footer">
+    🔒 Conexão Protegida · Trade Manager
+  </div>
+</div>
+</body>
+</html>

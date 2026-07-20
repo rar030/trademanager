@@ -103,10 +103,46 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-s
 .toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 18px;font-size:13px;color:var(--text);z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;}
 .toast.show{opacity:1;}
 canvas{display:block;}
-@media(max-width:900px){.app{grid-template-columns:1fr;}.sidebar{height:auto;position:static;}.grid4,.cc-kpis{grid-template-columns:1fr 1fr;}.grid2,.grid3,.fields-3,.fields-4{grid-template-columns:1fr 1fr;}}
+.mobile-header{display:none;background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 16px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:900;}
+.mobile-header .logo-mini{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;}
+.mobile-header .logo-mini-icon{width:28px;height:28px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.mobile-menu-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:6px 12px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(3px);z-index:998;}
+.sidebar-overlay.show{display:block;}
+.tbl-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;}
+.btn-logout{width:100%;text-align:left;background:rgba(226,86,86,0.1);border:1px solid rgba(226,86,86,0.2);color:var(--red-t);font-size:12px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;margin-top:10px;display:flex;align-items:center;gap:8px;transition:all .15s;}
+.btn-logout:hover{background:rgba(226,86,86,0.2);}
+
+@media(max-width:900px){
+  .app{display:block;min-height:100vh;}
+  .mobile-header{display:flex;}
+  .sidebar{position:fixed;top:0;left:-280px;width:270px;height:100vh;z-index:999;transition:left 0.3s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:4px 0 20px rgba(0,0,0,0.6);}
+  .sidebar.open{left:0;}
+  .main{padding:16px 12px;max-height:none;overflow-y:visible;}
+  .ph{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px;}
+  .ph-title{font-size:18px;}
+  .btn-row{width:100%;display:flex;flex-wrap:wrap;gap:8px;}
+  .btn-row button,.btn-row .btn-primary,.btn-row .btn-secondary,.btn-row .btn-green,.btn-row .btn-red{flex:1;min-width:110px;text-align:center;justify-content:center;}
+  .grid4,.grid3,.cc-kpis{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .grid2{grid-template-columns:1fr;gap:12px;}
+  .fields,.fields-3,.fields-4{grid-template-columns:1fr;gap:10px;}
+  .modal{width:95vw;max-width:100%;padding:16px;border-radius:var(--radius);max-height:92vh;}
+  .card{padding:14px;}
+  .form-section{padding:14px;}
+}
+@media(max-width:500px){
+  .grid4,.grid3,.cc-kpis{grid-template-columns:1fr;}
+  .mval{font-size:18px;}
+  .ph-title{font-size:16px;}
+}
 </style>
 </head>
 <body>
+<div class="mobile-header">
+  <div class="logo-mini"><div class="logo-mini-icon">📊</div>Trade Manager</div>
+  <button class="mobile-menu-btn" onclick="toggleMobileSidebar()"><span>☰</span> Menu</button>
+</div>
+<div class="sidebar-overlay" id="sidebar_overlay" onclick="closeMobileSidebar()"></div>
 <div class="app">
 <aside class="sidebar">
   <div class="logo"><div class="logo-icon">📊</div><div><div class="logo-text">Trade Manager</div><div class="logo-sub">Backtest + Mesas</div></div></div>
@@ -137,7 +173,10 @@ canvas{display:block;}
     <div class="nav-label">Contas ativas</div>
     <div id="conta_sidebar_list"><div style="font-size:11px;color:var(--text3);padding:4px 0">Nenhuma conta ainda</div></div>
   </div>
-  <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:10px;border-top:1px solid var(--border);">💾 backtest.db · porta 9000</div>
+  <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:10px;border-top:1px solid var(--border);">
+    💾 backtest.db
+    <button class="btn-logout" onclick="location.href='/logout'"><span class="nicon">🚪</span>Sair da Conta</button>
+  </div>
 </aside>
 
 <main class="main">
@@ -734,8 +773,22 @@ function calcLiquido(){
 // resultado líquido de uma operação
 function liq(o){return o.resultado - Math.abs(o.comissao||0);}
 
-// ── NAVIGATION ────────────────────────────────────────────────────────
+// ── NAVIGATION & MOBILE SIDEBAR ─────────────────────────────────────
+function toggleMobileSidebar(){
+  const sb=document.querySelector('.sidebar');
+  const ov=document.getElementById('sidebar_overlay');
+  sb.classList.toggle('open');
+  ov.classList.toggle('show');
+}
+function closeMobileSidebar(){
+  const sb=document.querySelector('.sidebar');
+  const ov=document.getElementById('sidebar_overlay');
+  if(sb)sb.classList.remove('open');
+  if(ov)ov.classList.remove('show');
+}
+
 function showPage(name){
+  closeMobileSidebar();
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
   document.getElementById('page_'+name).classList.add('show');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
