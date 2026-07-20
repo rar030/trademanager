@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Trade Manager</title>
+<style>
+:root{--bg:#0f0f0f;--bg2:#161616;--bg3:#1e1e1e;--border:#2a2a2a;--border2:#333;--text:#e8e8e8;--text2:#888;--text3:#555;--green:#6fcf4a;--green-dim:#1a2e0e;--green-t:#8fdf67;--red:#e25656;--red-dim:#2e1010;--red-t:#f08080;--yellow:#f0b429;--yellow-dim:#2e2008;--yellow-t:#f5c842;--blue:#4a9ef5;--blue-dim:#0d2240;--gold:#d4a842;--gold-dim:#2a2008;--purple:#a78bfa;--purple-dim:#1e1535;--radius:10px;--radius-sm:6px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;min-height:100vh;}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:18px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.main{padding:28px 32px;overflow-y:auto;max-height:100vh;}
+.logo{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.logo-icon{width:34px;height:34px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo-text{font-size:14px;font-weight:700;}.logo-sub{font-size:11px;color:var(--text2);}
+.nav-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);margin-bottom:3px;}
+.nav-btn{width:100%;text-align:left;background:none;border:none;color:var(--text2);font-size:13px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:8px;}
+.nav-btn:hover{background:var(--bg3);color:var(--text);}.nav-btn.active{background:var(--bg3);color:var(--text);}
+.nicon{font-size:15px;width:18px;text-align:center;}
+.nav-divider{height:1px;background:var(--border);margin:4px 0;}
+.conta-sidebar-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;cursor:pointer;transition:border-color .15s;margin-bottom:4px;}
+.conta-sidebar-item:hover{border-color:var(--border2);}.conta-sidebar-item.active-conta{border-color:var(--gold);}
+.csi-name{font-size:12px;font-weight:600;color:var(--text);}.csi-info{font-size:10px;color:var(--text2);margin-top:1px;}
+.page{display:none;}.page.show{display:block;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:14px;}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.mlabel{font-size:10px;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+.mval{font-size:20px;font-weight:700;}.msub{font-size:11px;color:var(--text2);margin-top:3px;}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px;}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.badge{padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-ok{background:var(--green-dim);color:var(--green-t);}.badge-warn{background:var(--yellow-dim);color:var(--yellow-t);}.badge-bad{background:var(--red-dim);color:var(--red-t);}
+.form-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;}
+.section-head{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:12px;}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fields-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.fields-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:12px;color:var(--text2);}
+.field input,.field select,.field textarea{background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:8px 10px;border-radius:var(--radius-sm);font-size:13px;width:100%;outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);}
+.field input::placeholder,.field textarea::placeholder{color:var(--text3);}
+.field select option{background:var(--bg3);}.field textarea{resize:vertical;min-height:56px;}
+.btn-primary{background:var(--gold);color:#0f0f0f;border:none;padding:10px 22px;border-radius:var(--radius-sm);font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s;}
+.btn-primary:hover{opacity:.85;}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border2);padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;}
+.btn-secondary:hover{border-color:var(--text3);}
+.btn-green{background:var(--green-dim);color:var(--green-t);border:1px solid var(--green-dim);padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;font-weight:600;}
+.btn-green:hover{border-color:var(--green);}
+.btn-red{background:var(--red-dim);color:var(--red-t);border:1px solid var(--red-dim);padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;}
+.btn-red:hover{border-color:var(--red);}
+.btn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.ph-title{font-size:20px;font-weight:700;}.ph-sub{font-size:13px;color:var(--text2);margin-top:2px;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);}
+.tbl td{font-size:12px;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text2);}
+.tbl tr:last-child td{border-bottom:none;}.tbl tr:hover td{background:var(--bg3);}
+.tbl td.em{color:var(--text);font-weight:600;}.tbl-empty{text-align:center;padding:32px;color:var(--text3);}
+.tag-tf{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);padding:1px 6px;border-radius:4px;font-size:10px;}
+.dd-bar-wrap{margin-bottom:12px;}
+.dd-bar-header{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;}
+.dd-track{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.dd-fill{height:100%;border-radius:4px;transition:width .5s ease;}
+.conta-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;cursor:pointer;transition:border-color .2s;}
+.conta-card:hover{border-color:var(--border2);}.conta-card.selected{border-color:var(--gold);}
+.cc-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+.cc-kpi{background:var(--bg3);border-radius:var(--radius-sm);padding:10px 12px;}
+.ck-l{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+.ck-v{font-size:16px;font-weight:700;}.ck-s{font-size:11px;color:var(--text2);margin-top:2px;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.bar-label{width:70px;font-size:11px;color:var(--text2);flex-shrink:0;}
+.bar-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+.bar-val{width:52px;text-align:right;font-size:11px;font-weight:700;flex-shrink:0;}
+.month-chart{display:flex;align-items:flex-end;gap:5px;height:80px;padding-top:6px;}
+.month-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;}
+.month-col:hover .mbar{opacity:.7;}
+.mbar{width:100%;border-radius:2px 2px 0 0;min-height:2px;}
+.mbar-label{font-size:8px;color:var(--text3);white-space:nowrap;text-align:center;}
+.mbar-val{font-size:8px;font-weight:700;text-align:center;}
+.dd-alert{border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:12px;display:none;}
+.dd-alert.warn{background:var(--yellow-dim);color:var(--yellow-t);display:block;}
+.dd-alert.danger{background:var(--red-dim);color:var(--red-t);display:block;}
+.tabs{display:flex;gap:3px;margin-bottom:14px;background:var(--bg3);padding:3px;border-radius:var(--radius-sm);width:fit-content;}
+.tab{padding:6px 14px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--text2);transition:all .15s;}
+.tab.active{background:var(--bg2);color:var(--text);}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:24px;width:600px;max-width:96vw;max-height:92vh;overflow-y:auto;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:18px;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 20px;text-align:center;gap:10px;}
+.empty-state .ei{font-size:32px;opacity:.3;}.empty-state .et{font-size:15px;font-weight:600;color:var(--text2);}
+.empty-state .es{font-size:13px;color:var(--text3);max-width:280px;line-height:1.6;}
+.acerto-preview{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 12px;font-size:13px;color:var(--text2);display:flex;align-items:center;gap:8px;margin-top:8px;}
+.acerto-preview span{font-size:18px;font-weight:700;color:var(--gold);}
+.insight-box{background:var(--bg3);border-left:3px solid var(--gold);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:12px 16px;font-size:13px;color:var(--text2);line-height:1.75;margin-bottom:14px;}
+.insight-box .ii{margin-bottom:6px;}.insight-box .ii:last-child{margin-bottom:0;}
+.insight-box strong{color:var(--text);}
+.comissao-info{background:var(--blue-dim);border:1px solid var(--blue);border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;color:var(--blue);margin-top:8px;}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 18px;font-size:13px;color:var(--text);z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;}
+.toast.show{opacity:1;}
+canvas{display:block;}
+@media(max-width:900px){.app{grid-template-columns:1fr;}.sidebar{height:auto;position:static;}.grid4,.cc-kpis{grid-template-columns:1fr 1fr;}.grid2,.grid3,.fields-3,.fields-4{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo"><div class="logo-icon">📊</div><div><div class="logo-text">Trade Manager</div><div class="logo-sub">Backtest + Mesas</div></div></div>
+  <div>
+    <div class="nav-label">Backtest</div>
+    <button class="nav-btn active" onclick="showPage('bt_dash')"><span class="nicon">⊞</span>Dashboard</button>
+    <button class="nav-btn" onclick="showPage('bt_form')"><span class="nicon">＋</span>Nova análise</button>
+    <button class="nav-btn" onclick="showPage('bt_hist')"><span class="nicon">☰</span>Histórico</button>
+  </div>
+  <div class="nav-divider"></div>
+  <div>
+    <div class="nav-label">Mesas Proprietárias</div>
+    <button class="nav-btn" onclick="showPage('contas_lista')"><span class="nicon">🏦</span>Minhas contas</button>
+    <button class="nav-btn" onclick="abrirModalConta()"><span class="nicon">＋</span>Nova conta</button>
+  </div>
+  <div class="nav-divider"></div>
+  <div>
+    <div class="nav-label">Ferramentas</div>
+    <button class="nav-btn" onclick="showPage('calc_lote')"><span class="nicon">🧮</span>Cálculo de Lote</button>
+  </div>
+  <div class="nav-divider"></div>
+  <div>
+    <div class="nav-label">Financeiro</div>
+    <button class="nav-btn" onclick="showPage('contas_consolidado')"><span class="nicon">📈</span>Consolidado Geral</button>
+    <button class="nav-btn" onclick="showPage('fechamento')"><span class="nicon">💸</span>Fechamento Mensal</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-label">Contas ativas</div>
+    <div id="conta_sidebar_list"><div style="font-size:11px;color:var(--text3);padding:4px 0">Nenhuma conta ainda</div></div>
+  </div>
+  <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:10px;border-top:1px solid var(--border);">💾 backtest.db · porta 9000</div>
+</aside>
+
+<main class="main">
+
+<!-- ══ BT DASHBOARD ══ -->
+<div class="page" id="page_bt_dash">
+  <div class="ph">
+    <div><div class="ph-title">Dashboard Backtest</div><div class="ph-sub">Visão geral dos seus backtests</div></div>
+    <div class="btn-row">
+      <div class="tabs" id="bt_dash_tabs" style="display:none">
+        <button class="tab active" onclick="setBtView('geral',this)">Geral</button>
+        <button class="tab" onclick="setBtView('ativos',this)">Por Ativo/TF</button>
+      </div>
+      <button class="btn-primary" onclick="showPage('bt_form')">+ Nova análise</button>
+    </div>
+  </div>
+  <div id="bt_dash_empty" class="empty-state" style="display:none">
+    <div class="ei">📈</div><div class="et">Nenhum backtest registrado</div>
+    <button class="btn-primary" style="margin-top:8px" onclick="showPage('bt_form')">Registrar</button>
+  </div>
+  <div id="bt_view_geral"></div>
+  <div id="bt_view_ativos" style="display:none"></div>
+</div>
+
+<!-- ══ BT FORM ══ -->
+<div class="page" id="page_bt_form">
+  <div class="ph"><div><div class="ph-title" id="bt_form_title">Nova análise</div></div><button class="btn-secondary" onclick="btCancelar()">← Voltar</button></div>
+  <input type="hidden" id="bt_edit_id">
+  <div class="form-section"><div class="section-head">Capital</div>
+    <div class="fields">
+      <div class="field"><label>Saldo inicial (R$)</label><input type="number" id="bt_ini" placeholder="100000"></div>
+      <div class="field"><label>Saldo final (R$)</label><input type="number" id="bt_fin" placeholder="100807"></div>
+    </div>
+  </div>
+  <div class="form-section"><div class="section-head">Operações</div>
+    <div class="fields">
+      <div class="field"><label>Total de operações</label><input type="number" id="bt_ops" placeholder="37" oninput="btCalcAcerto()"></div>
+      <div class="field"><label>Total de acertos</label><input type="number" id="bt_acertos" placeholder="26" oninput="btCalcAcerto()"></div>
+    </div>
+    <div class="acerto-preview" id="bt_acerto_preview" style="display:none">Taxa de acerto: <span id="bt_acerto_calc">—</span><span style="font-size:11px;color:var(--text3)" id="bt_acerto_frac"></span></div>
+    <div class="fields" style="margin-top:12px">
+      <div class="field"><label>RR médio (opcional)</label><input type="number" id="bt_rr" placeholder="1.5" step="0.1"></div>
+      <div class="field"><label>Drawdown máx. % (opcional)</label><input type="number" id="bt_dd" placeholder="3.2" step="0.1"></div>
+    </div>
+  </div>
+  <div class="form-section"><div class="section-head">Configuração</div>
+    <div class="fields">
+      <div class="field"><label>Paridade / Ativo</label><input type="text" id="bt_par" value="XAUUSD"></div>
+      <div class="field"><label>Timeframe</label><select id="bt_tf"><option value="M1">M1</option><option value="M5">M5</option><option value="M15">M15</option><option value="M30">M30</option><option value="H1" selected>H1</option><option value="H4">H4</option><option value="D1">D1</option><option value="W1">W1</option></select></div>
+      <div class="field"><label>Risco por op. (%)</label><input type="number" id="bt_risco" value="0.25" step="0.01"></div>
+      <div class="field"><label>Tipo de lote</label><select id="bt_lote"><option value="Dinâmico">Dinâmico</option><option value="Fixo">Fixo</option></select></div>
+      <div class="field"><label>Início</label><input type="date" id="bt_dtini"></div>
+      <div class="field"><label>Fim</label><input type="date" id="bt_dtfin"></div>
+    </div>
+    <div style="margin-top:12px"><div class="field"><label>Observações</label><input type="text" id="bt_obs"></div></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-primary" id="bt_btn_salvar" onclick="btSalvar()">Salvar e gerar análise</button>
+    <button class="btn-secondary" onclick="btCancelar()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ══ BT RESULT ══ -->
+<div class="page" id="page_bt_result">
+  <div class="ph">
+    <div><div class="ph-title" id="bt_r_titulo">—</div><div class="ph-sub" id="bt_r_periodo">—</div></div>
+    <div class="btn-row"><button class="btn-secondary" onclick="btEditarAtual()">✏️ Editar</button><button class="btn-secondary" onclick="showPage('bt_dash')">← Dashboard</button></div>
+  </div>
+  <div class="grid4" id="bt_r_metricas"></div>
+  <div class="grid2">
+    <div class="card"><div class="card-title">Distribuição</div>
+      <div class="bar-row"><div class="bar-label">Wins</div><div class="bar-track"><div class="bar-fill" id="bt_bar_win" style="background:var(--green)"></div></div><div class="bar-val" id="bt_lbl_win" style="color:var(--green)"></div></div>
+      <div class="bar-row"><div class="bar-label">Losses</div><div class="bar-track"><div class="bar-fill" id="bt_bar_loss" style="background:var(--red)"></div></div><div class="bar-val" id="bt_lbl_loss" style="color:var(--red)"></div></div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div class="card-title">Expectância</div><div id="bt_r_exp" style="font-size:13px;color:var(--text2);line-height:1.85"></div></div>
+    </div>
+    <div class="card"><div class="card-title">Avaliação</div><div id="bt_r_verdicts"></div></div>
+  </div>
+  <div class="insight-box" id="bt_r_insights"></div>
+  <div class="card"><div class="card-title">Equity curve acumulada</div><canvas id="bt_equity_result" style="width:100%;height:150px;"></canvas></div>
+</div>
+
+<!-- ══ BT HIST ══ -->
+<div class="page" id="page_bt_hist">
+  <div class="ph"><div><div class="ph-title">Histórico Backtest</div></div><button class="btn-primary" onclick="showPage('bt_form')">+ Nova análise</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="card-title">Equity curve</div><canvas id="bt_equity_hist" style="width:100%;height:150px;"></canvas></div>
+  <div class="card"><div class="card-title" style="margin-bottom:14px">Registros</div><div id="bt_hist_content"></div></div>
+</div>
+
+<!-- ══ CONTAS LISTA ══ -->
+<div class="page" id="page_contas_lista">
+  <div class="ph"><div><div class="ph-title">Mesas Proprietárias</div><div class="ph-sub">Gerencie suas contas de mesa</div></div><button class="btn-primary" onclick="abrirModalConta()">+ Nova conta</button></div>
+  <div id="contas_grid"></div>
+</div>
+
+<!-- ══ CONTA DASHBOARD ══ -->
+<div class="page" id="page_conta_dash">
+  <div class="ph">
+    <div><div class="ph-title" id="cd_title">—</div><div class="ph-sub" id="cd_sub">—</div></div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="abrirModalEditarConta()">✏️ Editar conta</button>
+      <button class="btn-green" onclick="abrirModalOp()">+ Lançar operação</button>
+      <button class="btn-secondary" onclick="showPage('contas_lista')">← Contas</button>
+    </div>
+  </div>
+  <div class="dd-alert" id="cd_alert"></div>
+  <div class="grid4" id="cd_kpis"></div>
+  <!-- Comissão info bar -->
+  <div class="comissao-info" id="cd_comissao_info" style="margin-bottom:14px;display:none"></div>
+  <div class="grid2">
+    <div class="card"><div class="card-title">Drawdown</div><div id="cd_dd_bars"></div></div>
+    <div class="card"><div class="card-title">Meta de lucro</div><div id="cd_meta_bar"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-title">Curva de equity (líquido)</div><canvas id="cd_equity" style="width:100%;height:150px;"></canvas></div>
+    <div class="card"><div class="card-title">Resultado líquido por dia</div><div class="month-chart" id="cd_day_bars"></div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+      <div class="tabs" style="margin-bottom:0">
+        <button class="tab active" onclick="setOpsView('hoje',this)">Hoje</button>
+        <button class="tab" onclick="setOpsView('todas',this)">Todas</button>
+        <button class="tab" onclick="setOpsView('stats',this)">Estatísticas</button>
+      </div>
+      <button class="btn-green" style="padding:6px 14px;font-size:12px" onclick="abrirModalOp()">+ Operação</button>
+    </div>
+    <div id="cd_ops_hoje"></div>
+    <div id="cd_ops_todas" style="display:none"></div>
+    <div id="cd_ops_stats" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ══ CONTAS CONSOLIDADO (CONSOLIDADO GERAL DE OPERAÇÕES) ══ -->
+<div class="page" id="page_contas_consolidado">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Consolidado Geral de Operações</div>
+      <div class="ph-sub">Desempenho diário e acumulado de todas as contas cadastradas somadas</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="abrirModalOpGlobal()">+ Lançar Operação</button>
+    </div>
+  </div>
+
+  <!-- Resumo Consolidado (Estilo Dashboard de Referência) -->
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)">Resumo Consolidado</div>
+      <div style="font-size:11px;color:var(--text3)" id="cg_periodo_lbl">Período: —</div>
+    </div>
+
+    <!-- KPIs de Topo -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;">
+      <div style="border-right:1px solid var(--border);padding-right:16px">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Lucro Total Somado</div>
+        <div style="font-size:18px;font-weight:700" id="cg_lucro_total">$ 0,00</div>
+        <div style="font-size:11px" id="cg_lucro_pct">+0,0% total</div>
+      </div>
+      <div style="border-right:1px solid var(--border);padding-right:16px">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Capital Total Atual</div>
+        <div style="font-size:18px;font-weight:700" id="cg_capital_atual">$ 0,00</div>
+        <div style="font-size:11px;color:var(--text2)" id="cg_capital_inicial">inicial $ 0,00</div>
+      </div>
+      <div style="border-right:1px solid var(--border);padding-right:16px">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Acerto Médio</div>
+        <div style="font-size:18px;font-weight:700" id="cg_acerto_medio">0,0%</div>
+        <div style="font-size:11px;color:var(--text2)" id="cg_acerto_frac">0/0</div>
+      </div>
+      <div style="border-right:1px solid var(--border);padding-right:16px">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Dias Operados</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green)" id="cg_dias_pos">0</div>
+        <div style="font-size:11px;color:var(--red)" id="cg_dias_neg">0 negativos</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Melhor / Pior Dia</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green)" id="cg_melhor_dia">+$ 0,00</div>
+        <div style="font-size:11px;color:var(--red)" id="cg_pior_dia">pior: -$ 0,00</div>
+      </div>
+    </div>
+
+    <!-- Barra de progresso da Taxa de acerto média -->
+    <div style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:5px">
+        <span>Taxa de acerto média global</span>
+        <span id="cg_bar_acerto_lbl">0,0%</span>
+      </div>
+      <div style="height:4px;background:var(--bg3);border-radius:2px;overflow:hidden">
+        <div id="cg_bar_acerto_fill" style="height:100%;width:0%;background:var(--green);border-radius:2px;transition:width 0.5s ease"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficos Principais: Curva de Equity Consolidada & PnL Líquido por Dia -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Curva de Equity (Soma de Todas as Contas)</div>
+      <canvas id="cg_equity_canvas" style="width:100%;height:160px;"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Resultado Líquido Diário Somado</div>
+      <div class="month-chart" id="cg_day_bars_consolidado" style="height:160px;"></div>
+    </div>
+  </div>
+
+  <!-- Comparativo por Conta e Benchmarks -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Desempenho por Conta</div>
+      <div id="cg_contas_bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Benchmarks Gerais</div>
+      <div id="cg_benchmarks"></div>
+    </div>
+  </div>
+
+  <!-- Tabela de Lançamentos Diários Consolidados -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div class="card-title" style="margin-bottom:0">Histórico de Lançamentos Diários Consolidados</div>
+      <div class="tabs" style="margin-bottom:0" id="cg_table_tabs">
+        <button class="tab active" onclick="setCgTableView('diario',this)">Por Dia</button>
+        <button class="tab" onclick="setCgTableView('todas',this)">Todas as Operações</button>
+      </div>
+    </div>
+    <div id="cg_table_diario"></div>
+    <div id="cg_table_todas" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ══ CALCULADORA DE LOTE ══ -->
+<div class="page" id="page_calc_lote">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Calculadora de Lote</div>
+      <div class="ph-sub">Calcule o lote ideal para as paridades XAUUSD e N100 Forex</div>
+    </div>
+  </div>
+  
+  <div class="grid2">
+    <!-- Coluna 1: Formulário de Entrada -->
+    <div class="card">
+      <div class="card-title">Parâmetros da Operação</div>
+      
+      <!-- Seletor do Ativo -->
+      <div class="field" style="margin-bottom:14px">
+        <label>Ativo / Paridade</label>
+        <select id="cl_ativo" onchange="onClAtivoChange()">
+          <option value="XAUUSD" selected>XAUUSD (Ouro / Gold)</option>
+          <option value="N100">N100 (Nasdaq 100 CFD / NAS100)</option>
+        </select>
+      </div>
+
+      <!-- Configurações de Conta e Risco -->
+      <div class="fields" style="margin-bottom:14px">
+        <div class="field">
+          <label>Saldo da Conta ($ USD - opcional)</label>
+          <input type="number" id="cl_saldo" placeholder="Ex: 50000" oninput="onClSaldoOrRiskPctChange()">
+        </div>
+        <div class="field">
+          <label>Risco (%)</label>
+          <input type="number" id="cl_risco_pct" placeholder="Ex: 1" step="0.1" oninput="onClSaldoOrRiskPctChange()">
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:14px">
+        <label>Valor do Risco ($ USD) *</label>
+        <input type="number" id="cl_risco_usd" placeholder="Ex: 500" oninput="onClRiskUsdChange()">
+      </div>
+
+      <div class="nav-divider" style="margin: 18px 0"></div>
+
+      <!-- Configurações do Stop Loss -->
+      <div class="card-title" style="margin-bottom: 8px;">Distância do Stop Loss</div>
+      <div class="tabs" style="margin-bottom:14px; width:100%; display:flex;">
+        <button class="tab active" style="flex:1;" id="cl_tab_points" onclick="setClStopMode('points')">Por Pontos / Pips</button>
+        <button class="tab" style="flex:1;" id="cl_tab_price" onclick="setClStopMode('price')">Por Preço (Entrada/Stop)</button>
+      </div>
+
+      <!-- Modo 1: Por Pontos -->
+      <div id="cl_stop_points_wrapper">
+        <div class="field" style="margin-bottom:14px">
+          <label id="cl_label_points">Tamanho do Stop em Pontos *</label>
+          <input type="number" id="cl_pontos" placeholder="Ex: 1000" oninput="calcularLote()">
+          <div style="font-size:11px;color:var(--text3);margin-top:4px" id="cl_desc_points">
+            No XAUUSD: 1000 pontos = $10.00 de oscilação do preço (2 casas decimais).
+          </div>
+        </div>
+      </div>
+
+      <!-- Tipo de Ponto para Nasdaq (Exibido apenas quando aplicável) -->
+      <div class="field" id="cl_n100_point_type_wrapper" style="display:none; margin-bottom:14px;">
+        <label>Tipo de Ponto (N100)</label>
+        <select id="cl_n100_point_type" onchange="calcularLote()">
+          <option value="index" selected>Pontos de Índice inteiros (ex: 18000 para 18050 = 50 pontos)</option>
+          <option value="platform">Pontos da Plataforma MT4/MT5 (ex: de 18000.00 para 18000.10 = 10 pontos)</option>
+        </select>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">Dica: A maioria dos traders prefere calcular usando pontos de índice inteiros.</div>
+      </div>
+
+      <!-- Modo 2: Por Preço -->
+      <div id="cl_stop_price_wrapper" style="display:none">
+        <div class="fields" style="margin-bottom:14px">
+          <div class="field">
+            <label>Preço de Entrada</label>
+            <input type="number" id="cl_preco_entrada" placeholder="Ex: 2350.00" step="0.01" oninput="onClPricesChange()">
+          </div>
+          <div class="field">
+            <label>Preço do Stop Loss</label>
+            <input type="number" id="cl_preco_stop" placeholder="Ex: 2340.00" step="0.01" oninput="onClPricesChange()">
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:14px" id="cl_desc_calc_points">
+          Distância calculada: <strong id="cl_calc_dist_usd">$0.00</strong> (<strong id="cl_calc_dist_points">0</strong> pontos)
+        </div>
+      </div>
+
+      <!-- Configurações Avançadas de Contrato (Broker settings) -->
+      <details style="margin-top:14px; background: var(--bg3); border-radius: var(--radius-sm); border: 1px solid var(--border);">
+        <summary style="font-size:12px; font-weight:600; padding:10px; cursor:pointer; color:var(--text2); user-select:none;">
+          ⚙️ Ajustes do Contrato da Corretora
+        </summary>
+        <div style="padding:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:12px;">
+          <div class="field" id="cl_prop_xau_wrapper">
+            <label>Tamanho do Contrato (XAUUSD) - Oz por Lote</label>
+            <input type="number" id="cl_xau_contract_size" value="100" oninput="calcularLote()">
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">Padrão: 100 (1 lote = $1.00 por ponto / $100.00 por $1.00 de oscilação).</div>
+          </div>
+          <div class="field" id="cl_prop_n100_wrapper" style="display:none">
+            <label>Tamanho do Contrato / Valor do Ponto de Índice (N100)</label>
+            <select id="cl_n100_multiplier" onchange="calcularLote()">
+              <option value="1" selected>1 Lote = $1.00 USD por ponto de índice (Pepperstone/IC/TradeLocker)</option>
+              <option value="10">1 Lote = $10.00 USD por ponto de índice</option>
+              <option value="100">1 Lote = $100.00 USD por ponto de índice (Futuros NQ)</option>
+              <option value="custom">Personalizado (digitar multiplicador)</option>
+            </select>
+            <div class="field" id="cl_n100_multiplier_custom_wrapper" style="display:none; margin-top:8px;">
+              <label>Valor em USD por 1.0 ponto de índice com 1 Lote</label>
+              <input type="number" id="cl_n100_custom_val" value="1" step="0.1" oninput="calcularLote()">
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Coluna 2: Resultados e Informações -->
+    <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+      <div>
+        <div class="card-title">Resultado do Cálculo</div>
+        
+        <!-- Bloco Lote Calculado -->
+        <div style="background:var(--bg3); border:1px solid var(--border2); border-radius:var(--radius); padding:24px; text-align:center; margin-bottom:18px;">
+          <div style="font-size:11px; text-transform:uppercase; color:var(--text3); letter-spacing:0.08em; margin-bottom:6px;">Lote Ideal Recomendado</div>
+          <div style="font-size:42px; font-weight:800; color:var(--gold); line-height:1.2;" id="cl_res_lote">0.00</div>
+          <div style="font-size:12px; color:var(--text2); margin-top:6px;" id="cl_res_lote_detalhe">Insira o risco e o stop loss para calcular</div>
+          <button class="btn-primary" style="margin-top:14px; width:100%; font-size:12px; padding:10px 0;" id="cl_btn_copy" onclick="copyClLote()" disabled>📋 Copiar tamanho do lote</button>
+        </div>
+
+        <!-- Métricas Adicionais do Cálculo -->
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+            <span style="color:var(--text2)">Risco Assumido:</span>
+            <strong id="cl_res_risco_usd">$0.00</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+            <span style="color:var(--text2)">Risco em %:</span>
+            <strong id="cl_res_risco_pct">0.0%</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+            <span style="color:var(--text2)">Distância do Stop:</span>
+            <strong id="cl_res_distancia">—</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+            <span style="color:var(--text2)">Valor por Ponto (com este lote):</span>
+            <strong id="cl_res_val_ponto">$0.00</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:6px 0;">
+            <span style="color:var(--text2)">Valor por Pip/Ponto Índice (com este lote):</span>
+            <strong id="cl_res_val_pip">$0.00</strong>
+          </div>
+        </div>
+
+        <!-- Alerta de Lote Mínimo ou Risco Excessivo -->
+        <div id="cl_alerta" style="margin-top:16px; padding:10px 14px; border-radius:var(--radius-sm); font-size:12px; display:none;"></div>
+      </div>
+
+      <!-- Caixa de Dicas / Fimathe & XAUUSD/N100 -->
+      <div class="insight-box" style="margin-top:20px; margin-bottom:0;">
+        <div style="font-weight:700; color:var(--text); margin-bottom:6px;">💡 Detalhes dos Ativos</div>
+        <div style="font-size:11px; line-height:1.6; display:flex; flex-direction:column; gap:4px;">
+          <div><strong>XAUUSD (Ouro):</strong> Cada variação de $0.01 = 1 ponto. Oscilação de $1.00 equivale a 100 pontos. Em lote 1.00, $1.00 de oscilação = $100.00 de lucro/prejuízo.</div>
+          <div><strong>N100 (Nasdaq):</strong> Cada variação de 1 ponto inteiro (ex: 18000 para 18001) = 1 ponto de índice. No lote 1.00 padrão, 1.0 ponto de índice = $1.00 de lucro/prejuízo.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FECHAMENTO MENSAL ══ -->
+<div class="page" id="page_fechamento">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Fechamento Mensal</div>
+      <div class="ph-sub">Controle de gastos com mesas proprietárias e lucros sacados</div>
+    </div>
+    <button class="btn-primary" onclick="abrirModalFluxo()">+ Lançar Transação</button>
+  </div>
+
+  <!-- KPIs Consolidados -->
+  <div class="grid3">
+    <div class="metric">
+      <div class="mlabel">Total Lucro Sacado (Receitas)</div>
+      <div class="mval" style="color:var(--green)" id="f_kpi_saques">$ 0,00</div>
+      <div class="msub" id="f_kpi_saques_sub">Total de retiradas das mesas</div>
+    </div>
+    <div class="metric">
+      <div class="mlabel">Total Compra de Mesa (Gastos)</div>
+      <div class="mval" style="color:var(--red)" id="f_kpi_compras">$ 0,00</div>
+      <div class="msub" id="f_kpi_compras_sub">Total investido em testes/contas</div>
+    </div>
+    <div class="metric">
+      <div class="mlabel">Resultado Líquido (Ciclo)</div>
+      <div class="mval" id="f_kpi_liquido">$ 0,00</div>
+      <div class="msub" id="f_kpi_liquido_sub">Lucro sacado − Compra de mesas</div>
+    </div>
+  </div>
+
+  <!-- Fechamento por Mês (Tabela Consolidada) -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Resumo por Mês</div>
+    <div id="f_resumo_mes"></div>
+  </div>
+
+  <!-- Extrato de Transações -->
+  <div class="card">
+    <div class="card-title">Extrato Detalhado</div>
+    <div id="f_extrato_content"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- MODAL CONTA -->
+<div class="modal-overlay" id="modal_conta">
+  <div class="modal">
+    <div class="modal-title" id="modal_conta_title">Nova conta — Mesa Proprietária</div>
+    <input type="hidden" id="mc_edit_id">
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field"><label>Nome da mesa *</label><input type="text" id="mc_nome" placeholder="Ex: FTMO 50K"></div>
+      <div class="field"><label>Corretora / Plataforma</label><input type="text" id="mc_corretora" placeholder="Ex: FTMO, MFF, Apex, TOP ONE"></div>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field"><label>Valor da conta ($) *</label><input type="number" id="mc_valor" placeholder="50000"></div>
+      <div class="field"><label>Data de início</label><input type="date" id="mc_dtini"></div>
+    </div>
+    <div class="fields-3" style="margin-bottom:12px">
+      <div class="field"><label>DD diário máx. % *</label><input type="number" id="mc_dd_diario" placeholder="5" step="0.1"></div>
+      <div class="field"><label>DD total máx. % *</label><input type="number" id="mc_dd_total" placeholder="10" step="0.1"></div>
+      <div class="field"><label>Meta de lucro % *</label><input type="number" id="mc_meta" placeholder="10" step="0.1"></div>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field">
+        <label>Comissão padrão por op. ($)</label>
+        <input type="number" id="mc_comissao" placeholder="Ex: 1.50" step="0.01">
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">Será descontada automaticamente do resultado líquido</div>
+      </div>
+      <div class="field"><label>Observações</label><textarea id="mc_obs" placeholder="Fase, regras especiais..."></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="salvarConta()">Salvar conta</button>
+      <button class="btn-secondary" onclick="fecharModal('modal_conta')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL OPERAÇÃO -->
+<div class="modal-overlay" id="modal_op">
+  <div class="modal">
+    <div class="modal-title" id="modal_op_title">Lançar operação</div>
+    <input type="hidden" id="mo_edit_id">
+    <div class="field" id="mo_conta_wrapper" style="display:none;margin-bottom:12px">
+      <label>Conta de Mesa *</label>
+      <select id="mo_conta_select" onchange="onMoContaSelectChange()"></select>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field"><label>Data *</label><input type="date" id="mo_data"></div>
+      <div class="field"><label>Horário de abertura</label><input type="time" id="mo_hora"></div>
+    </div>
+    <div class="fields-3" style="margin-bottom:12px">
+      <div class="field"><label>Paridade *</label><input type="text" id="mo_par" placeholder="XAUUSD"></div>
+      <div class="field"><label>Direção *</label><select id="mo_dir"><option value="Compra">Compra (BUY)</option><option value="Venda">Venda (SELL)</option></select></div>
+      <div class="field"><label>Timeframe</label><select id="mo_tf"><option value="">—</option><option value="M1">M1</option><option value="M5">M5</option><option value="M15">M15</option><option value="M30">M30</option><option value="H1">H1</option><option value="H4">H4</option><option value="D1">D1</option></select></div>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field"><label>PnL bruto ($) *<span style="font-size:10px;color:var(--text3)"> positivo=lucro, negativo=perda</span></label><input type="number" id="mo_resultado" placeholder="-250.00 ou 400.00" step="0.01" oninput="calcLiquido()"></div>
+      <div class="field"><label>Comissão ($)<span style="font-size:10px;color:var(--text3)"> total desta op.</span></label><input type="number" id="mo_comissao" placeholder="1.50" step="0.01" oninput="calcLiquido()"></div>
+    </div>
+    <!-- Preview líquido -->
+    <div id="mo_liquido_preview" style="display:none;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:12px;font-size:13px;">
+      Resultado líquido: <strong id="mo_liquido_val" style="font-size:16px"></strong>
+      <span style="color:var(--text3);font-size:11px" id="mo_liquido_det"></span>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field"><label>Setup / Estratégia</label><input type="text" id="mo_setup" placeholder="Ex: OB M15, FVG, BOS..."></div>
+      <div class="field"><label>Ticket #</label><input type="text" id="mo_ticket" placeholder="Nº do ticket"></div>
+    </div>
+    <div class="fields-4" style="margin-bottom:12px">
+      <div class="field"><label>Lots</label><input type="number" id="mo_lots" placeholder="0.10" step="0.01"></div>
+      <div class="field"><label>SL</label><input type="number" id="mo_sl" placeholder="0" step="0.01"></div>
+      <div class="field"><label>TP</label><input type="number" id="mo_tp" placeholder="0" step="0.01"></div>
+      <div class="field"><label>Duração</label><input type="text" id="mo_duracao" placeholder="13m 47s"></div>
+    </div>
+    <div class="field" style="margin-bottom:16px"><label>Observação</label><textarea id="mo_obs" placeholder="Notas sobre a operação..."></textarea></div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="salvarOp()">Salvar operação</button>
+      <button class="btn-secondary" onclick="fecharModal('modal_op')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FLUXO DE CAIXA -->
+<div class="modal-overlay" id="modal_fluxo">
+  <div class="modal">
+    <div class="modal-title" id="modal_fluxo_title">Lançar transação financeira</div>
+    <input type="hidden" id="mf_edit_id">
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field">
+        <label>Tipo de transação *</label>
+        <select id="mf_tipo">
+          <option value="compra">Compra de Mesa (Gasto)</option>
+          <option value="saque">Lucro Sacado (Retirada/Payout)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Data *</label>
+        <input type="date" id="mf_data">
+      </div>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field">
+        <label>Conta de Mesa relacionada (opcional)</label>
+        <select id="mf_conta_id">
+          <option value="">Nenhuma / Geral</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Valor ($ / R$) *</label>
+        <input type="number" id="mf_valor" placeholder="Ex: 500.00" step="0.01">
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:16px">
+      <label>Descrição / Observação *</label>
+      <input type="text" id="mf_descricao" placeholder="Ex: Compra FTMO 100k ou Primeiro Payout">
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="salvarFluxo()">Salvar transação</button>
+      <button class="btn-secondary" onclick="fecharModal('modal_fluxo')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let BT=[], CONTAS=[], OPS={}, ALL_OPS=[], FLUXO=[], currentBT=null, currentContaId=null, btView='geral', opsView='hoje', cgTableView='diario';
+
+async function api(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});return r.json();}
+function fmt(n,d=2){return Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtBRL(n){return'$ '+fmt(n);}
+function pct(n,d=1){return fmt(n,d)+'%';}
+function fmtDate(s){if(!s)return'—';const[y,m,d]=s.split('-');return`${d}/${m}/${y}`;}
+function fmtMonth(s){if(!s)return'—';const[y,m]=s.split('-');const ms=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];return(ms[parseInt(m)-1]||m)+'/'+y.slice(2);}
+function today(){return new Date().toISOString().slice(0,10);}
+function rc(v){return v>=0?'var(--green)':'var(--red)';}
+function badge(t){const m={ok:'badge-ok',warn:'badge-warn',bad:'badge-bad'};const l={ok:'Excelente',warn:'Moderado',bad:'Atenção'};return`<span class="badge ${m[t]}">${l[t]}</span>`;}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);}
+function fecharModal(id){document.getElementById(id).classList.remove('show');}
+function abrirModal(id){document.getElementById(id).classList.add('show');}
+
+// líquido preview no modal op
+function calcLiquido(){
+  const pnl=parseFloat(document.getElementById('mo_resultado').value);
+  const com=parseFloat(document.getElementById('mo_comissao').value)||0;
+  const prev=document.getElementById('mo_liquido_preview');
+  if(!isNaN(pnl)){
+    const liq=pnl-Math.abs(com);
+    document.getElementById('mo_liquido_val').textContent=fmtBRL(liq);
+    document.getElementById('mo_liquido_val').style.color=rc(liq);
+    document.getElementById('mo_liquido_det').textContent=` (PnL ${fmtBRL(pnl)} − comissão ${fmtBRL(Math.abs(com))})`;
+    prev.style.display='block';
+  } else prev.style.display='none';
+}
+
+// resultado líquido de uma operação
+function liq(o){return o.resultado - Math.abs(o.comissao||0);}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('page_'+name).classList.add('show');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  
+  // Destaque dinâmico do botão de navegação ativo
+  const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => {
+    const attr = b.getAttribute('onclick');
+    return attr && attr.includes(`showPage('${name}')`);
+  });
+  if (activeBtn) {
+    activeBtn.classList.add('active');
+  } else if (name === 'bt_result' || name === 'bt_form') {
+    // Para páginas secundárias do backtest, destaca o dashboard correspondente
+    const btBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick') && b.getAttribute('onclick').includes('bt_dash'));
+    if (btBtn) btBtn.classList.add('active');
+  } else if (name === 'conta_dash') {
+    const contasBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick') && b.getAttribute('onclick').includes('contas_lista'));
+    if (contasBtn) contasBtn.classList.add('active');
+  }
+
+  if(name==='bt_dash')renderBtDash();
+  if(name==='bt_hist'){renderBtHist();setTimeout(()=>drawEquity('bt_equity_hist',BT),80);}
+  if(name==='bt_result')setTimeout(()=>drawEquity('bt_equity_result',BT),80);
+  if(name==='contas_lista'){renderContasLista();}
+  if(name==='conta_dash')renderContaDash();
+  if(name==='contas_consolidado')renderContasConsolidado();
+  if(name==='calc_lote')initCalcLote();
+  if(name==='fechamento')renderFechamento();
+}
+
+async function loadAll(){
+  BT=await api('/api/backtests');
+  BT.sort((a,b)=>(a.dt_ini||'').localeCompare(b.dt_ini||''));
+  CONTAS=await api('/api/contas');
+  FLUXO=await api('/api/fluxo_caixa');
+  renderContaSidebar();
+}
+async function loadOps(id){OPS[id]=await api(`/api/contas/${id}/operacoes`);}
+
+// ── BACKTEST FORM ─────────────────────────────────────────────────────
+function btCalcAcerto(){
+  const ops=parseInt(document.getElementById('bt_ops').value)||0;
+  const ac=parseInt(document.getElementById('bt_acertos').value)||0;
+  const prev=document.getElementById('bt_acerto_preview');
+  if(ops>0&&ac>=0){document.getElementById('bt_acerto_calc').textContent=pct((ac/ops)*100);document.getElementById('bt_acerto_frac').textContent=` (${ac} de ${ops})`;prev.style.display='flex';}
+  else prev.style.display='none';
+}
+function btLimpar(){
+  ['bt_ini','bt_fin','bt_ops','bt_acertos','bt_rr','bt_dd','bt_obs','bt_dtini','bt_dtfin'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('bt_par').value='XAUUSD';document.getElementById('bt_tf').value='H1';
+  document.getElementById('bt_risco').value='0.25';document.getElementById('bt_lote').value='Dinâmico';
+  document.getElementById('bt_edit_id').value='';
+  document.getElementById('bt_form_title').textContent='Nova análise';
+  document.getElementById('bt_btn_salvar').textContent='Salvar e gerar análise';
+  document.getElementById('bt_acerto_preview').style.display='none';
+}
+function btCancelar(){btLimpar();showPage(currentBT?'bt_result':'bt_dash');}
+function btEditarAtual(){
+  if(!currentBT)return;const r=currentBT;
+  document.getElementById('bt_form_title').textContent='Editar análise';
+  document.getElementById('bt_btn_salvar').textContent='Salvar alterações';
+  document.getElementById('bt_edit_id').value=r.id;
+  document.getElementById('bt_ini').value=r.saldo_ini;document.getElementById('bt_fin').value=r.saldo_fin;
+  document.getElementById('bt_ops').value=r.total_ops;document.getElementById('bt_acertos').value=r.total_acertos||Math.round(r.total_ops*r.taxa_acerto/100);
+  document.getElementById('bt_risco').value=r.risco;document.getElementById('bt_par').value=r.par;
+  document.getElementById('bt_tf').value=r.tf;document.getElementById('bt_lote').value=r.lote||'Dinâmico';
+  document.getElementById('bt_dtini').value=r.dt_ini||'';document.getElementById('bt_dtfin').value=r.dt_fin||'';
+  document.getElementById('bt_obs').value=r.obs||'';document.getElementById('bt_rr').value=r.rr_medio||'';
+  document.getElementById('bt_dd').value=r.dd_max||'';btCalcAcerto();showPage('bt_form');
+}
+async function btSalvar(){
+  const ini=parseFloat(document.getElementById('bt_ini').value);
+  const fin=parseFloat(document.getElementById('bt_fin').value);
+  const ops=parseInt(document.getElementById('bt_ops').value);
+  const ac=parseInt(document.getElementById('bt_acertos').value);
+  const risco=parseFloat(document.getElementById('bt_risco').value);
+  if(!ini||!fin||!ops||isNaN(ac)||!risco){alert('Preencha os campos obrigatórios.');return;}
+  if(ac>ops){alert('Acertos não pode ser maior que operações.');return;}
+  const rrv=parseFloat(document.getElementById('bt_rr').value);const ddv=parseFloat(document.getElementById('bt_dd').value);
+  const p={par:document.getElementById('bt_par').value||'Ativo',tf:document.getElementById('bt_tf').value,lote:document.getElementById('bt_lote').value,
+    saldo_ini:ini,saldo_fin:fin,total_ops:ops,total_acertos:ac,risco,
+    rr_medio:isNaN(rrv)?null:rrv,dd_max:isNaN(ddv)?null:ddv,
+    dt_ini:document.getElementById('bt_dtini').value||null,dt_fin:document.getElementById('bt_dtfin').value||null,
+    obs:document.getElementById('bt_obs').value};
+  const eid=document.getElementById('bt_edit_id').value;
+  let rec;
+  if(eid){rec=await api(`/api/backtests/${eid}`,{method:'PUT',body:JSON.stringify(p)});toast('Atualizado ✓');}
+  else{rec=await api('/api/backtests',{method:'POST',body:JSON.stringify(p)});toast('Salvo ✓');}
+  BT=await api('/api/backtests');BT.sort((a,b)=>(a.dt_ini||'').localeCompare(b.dt_ini||''));
+  btLimpar();currentBT=rec;renderBtResult(rec);showPage('bt_result');
+}
+async function btDeletar(id){
+  if(!confirm('Excluir?'))return;
+  await api(`/api/backtests/${id}`,{method:'DELETE'});
+  BT=await api('/api/backtests');BT.sort((a,b)=>(a.dt_ini||'').localeCompare(b.dt_ini||''));
+  if(currentBT&&currentBT.id===id){currentBT=null;showPage('bt_dash');}else renderBtDash();toast('Excluído');
+}
+
+// ── BACKTEST DASHBOARD ────────────────────────────────────────────────
+function setBtView(v,el){
+  btView=v;document.querySelectorAll('#bt_dash_tabs .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  document.getElementById('bt_view_geral').style.display=v==='geral'?'block':'none';
+  document.getElementById('bt_view_ativos').style.display=v==='ativos'?'block':'none';
+  if(v==='ativos')renderBtAtivos();else setTimeout(()=>drawEquity('bt_equity_dash',BT),60);
+}
+
+function renderBtDash(){
+  const empty=document.getElementById('bt_dash_empty');const vG=document.getElementById('bt_view_geral');
+  const vA=document.getElementById('bt_view_ativos');const tabs=document.getElementById('bt_dash_tabs');
+  if(!BT.length){empty.style.display='flex';vG.style.display='none';vA.style.display='none';tabs.style.display='none';return;}
+  empty.style.display='none';tabs.style.display='flex';
+  if(btView==='ativos'){vG.style.display='none';vA.style.display='block';renderBtAtivos();return;}
+  vG.style.display='block';vA.style.display='none';
+  const rets=BT.map(r=>((r.saldo_fin-r.saldo_ini)/r.saldo_ini)*100);
+  const tl=BT.reduce((s,r)=>s+(r.saldo_fin-r.saldo_ini),0);
+  const cap=BT[BT.length-1].saldo_fin;const cap0=BT[0].saldo_ini;const retT=((cap-cap0)/cap0)*100;
+  const acMed=BT.reduce((s,r)=>s+r.taxa_acerto,0)/BT.length;
+  const totOps=BT.reduce((s,r)=>s+r.total_ops,0);const totAc=BT.reduce((s,r)=>s+(r.total_acertos||0),0);
+  const mpos=BT.filter(r=>r.saldo_fin>=r.saldo_ini).length;
+  const best=Math.max(...rets);const worst=Math.min(...rets);
+  const maxRet=Math.max(...rets.map(Math.abs),0.01);
+  const barras=BT.map((r,i)=>{const ret=rets[i];const h=Math.max(Math.abs(ret)/maxRet*70,2);const c=ret>=0?'var(--green)':'var(--red)';
+    return`<div class="month-col" onclick="btLoadRecord(${r.id})">
+      <div class="mbar-val" style="color:${c}">${ret>=0?'+':''}${pct(ret)}</div>
+      <div class="mbar" style="height:${h}px;background:${c}"></div>
+      <div class="mbar-label">${r.par} ${r.tf}</div></div>`;}).join('');
+  const maxAc=Math.max(...BT.map(r=>r.taxa_acerto),1);
+  const acBars=BT.map(r=>{const lbl=r.dt_ini?fmtMonth(r.dt_ini):r.par;const c=r.taxa_acerto>=60?'var(--green)':r.taxa_acerto>=50?'var(--yellow)':'var(--red)';
+    return`<div class="bar-row"><div class="bar-label" style="width:60px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${lbl} ${r.tf}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(r.taxa_acerto/maxAc*100).toFixed(1)}%;background:${c}"></div></div>
+      <div class="bar-val" style="font-size:10px;color:${c};width:68px">${pct(r.taxa_acerto)} (${r.total_acertos||'?'}/${r.total_ops})</div></div>`;}).join('');
+  const recent=BT.slice().reverse().slice(0,5);
+  const retMed=rets.reduce((a,b)=>a+b,0)/rets.length;
+  vG.innerHTML=`
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)">Resumo consolidado</div>
+      <div style="font-size:11px;color:var(--text3)">${BT[0].dt_ini?fmtDate(BT[0].dt_ini)+' – '+fmtDate(BT[BT.length-1].dt_fin):''}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;">
+      <div style="border-right:1px solid var(--border);padding-right:16px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Lucro total</div><div style="font-size:18px;font-weight:700;color:${rc(tl)}">${tl>=0?'+':''}${fmtBRL(tl)}</div><div style="font-size:11px;color:${rc(retT)}">${retT>=0?'+':''}${pct(retT)} total</div></div>
+      <div style="border-right:1px solid var(--border);padding-right:16px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Capital atual</div><div style="font-size:18px;font-weight:700">${fmtBRL(cap)}</div><div style="font-size:11px;color:var(--text2)">inicial ${fmtBRL(cap0)}</div></div>
+      <div style="border-right:1px solid var(--border);padding-right:16px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Acerto médio</div><div style="font-size:18px;font-weight:700">${pct(acMed)}</div><div style="font-size:11px;color:var(--text2)">${totAc}/${totOps}</div></div>
+      <div style="border-right:1px solid var(--border);padding-right:16px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Positivos</div><div style="font-size:18px;font-weight:700;color:var(--green)">${mpos}</div><div style="font-size:11px;color:var(--text2)">${BT.length-mpos} negativos</div></div>
+      <div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Melhor</div><div style="font-size:18px;font-weight:700;color:var(--green)">+${pct(best)}</div><div style="font-size:11px;color:var(--red)">pior: ${pct(worst)}</div></div>
+    </div>
+    <div style="margin-top:16px"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:5px"><span>Taxa de acerto média</span><span>${pct(acMed)}</span></div>
+      <div style="height:4px;background:var(--bg3);border-radius:2px;overflow:hidden"><div style="height:100%;width:${Math.min(acMed,100)}%;background:${acMed>=60?'var(--green)':acMed>=50?'var(--yellow)':'var(--red)'};border-radius:2px"></div></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-title">Curva de equity</div><canvas id="bt_equity_dash" style="width:100%;height:150px;"></canvas></div>
+    <div class="card"><div class="card-title">Retorno por período</div><div class="month-chart">${barras}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-title">Acerto por período</div>${acBars}</div>
+    <div class="card"><div class="card-title">Benchmarks</div>
+      ${[{n:'Acerto médio',v:acMed,ref:60,c:'var(--green)'},{n:'Retorno médio',v:retMed,ref:3,c:'var(--blue)'},{n:'Meses positivos',v:mpos/BT.length*100,ref:80,c:'var(--gold)'}]
+        .map(b=>`<div class="bar-row"><div class="bar-label">${b.n}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.min(b.v/(Math.max(b.v,b.ref)*1.3)*100,100).toFixed(1)}%;background:${b.c}"></div></div><div class="bar-val">${pct(b.v)}</div></div>`).join('')}
+    </div>
+  </div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="card-title" style="margin-bottom:0">Recentes</div>
+    <button class="btn-secondary" style="font-size:12px;padding:5px 12px" onclick="showPage('bt_hist')">Ver todos</button></div>
+    <table class="tbl"><thead><tr><th>Período</th><th>Ativo</th><th>TF</th><th>Acertos</th><th>Acerto%</th><th>Retorno</th><th>Lucro</th></tr></thead>
+    <tbody>${recent.map(r=>{const l=r.saldo_fin-r.saldo_ini;const ret=(l/r.saldo_ini)*100;const c=rc(l);
+      return`<tr onclick="btLoadRecord(${r.id})" style="cursor:pointer"><td class="em">${r.dt_ini?fmtDate(r.dt_ini)+' – '+fmtDate(r.dt_fin):'—'}</td><td class="em">${r.par}</td><td><span class="tag-tf">${r.tf}</span></td><td>${r.total_acertos||'—'}/${r.total_ops}</td><td>${pct(r.taxa_acerto)}</td><td style="color:${c};font-weight:700">${ret>=0?'+':''}${pct(ret)}</td><td style="color:${c}">${l>=0?'+':''}${fmtBRL(l)}</td></tr>`;}).join('')}
+    </tbody></table></div>`;
+  setTimeout(()=>drawEquity('bt_equity_dash',BT),60);
+}
+
+function renderBtAtivos(){
+  const grupos={};
+  BT.forEach(r=>{const k=`${r.par}||${r.tf}`;if(!grupos[k])grupos[k]={par:r.par,tf:r.tf,recs:[]};grupos[k].recs.push(r);});
+  document.getElementById('bt_view_ativos').innerHTML=Object.values(grupos).map(g=>{
+    const recs=g.recs;const rets=recs.map(r=>((r.saldo_fin-r.saldo_ini)/r.saldo_ini)*100);
+    const tl=recs.reduce((s,r)=>s+(r.saldo_fin-r.saldo_ini),0);
+    const toOps=recs.reduce((s,r)=>s+r.total_ops,0);const toAc=recs.reduce((s,r)=>s+(r.total_acertos||0),0);
+    const acG=toOps>0?(toAc/toOps)*100:0;const mpos=recs.filter(r=>r.saldo_fin>=r.saldo_ini).length;
+    const cFin=recs[recs.length-1].saldo_fin;const cIni=recs[0].saldo_ini;const retT=((cFin-cIni)/cIni)*100;
+    const maxRet=Math.max(...rets.map(Math.abs),0.01);
+    const bars=recs.map((r,i)=>{const ret=rets[i];const h=Math.max(Math.abs(ret)/maxRet*50,2);const c=ret>=0?'var(--green)':'var(--red)';const lbl=r.dt_ini?fmtMonth(r.dt_ini):'P'+(i+1);
+      return`<div class="month-col" onclick="btLoadRecord(${r.id})"><div class="mbar-val" style="color:${c};font-size:8px">${ret>=0?'+':''}${pct(ret)}</div><div class="mbar" style="height:${h}px;background:${c}"></div><div class="mbar-label" style="font-size:8px">${lbl}</div></div>`;}).join('');
+    return`<div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:16px;font-weight:700">${g.par}</span><span class="tag-tf">${g.tf}</span><span style="font-size:11px;color:var(--text3)">${recs.length} período${recs.length>1?'s':''}</span></div>
+        <div style="font-size:13px;font-weight:700;color:${rc(tl)}">${tl>=0?'+':''}${fmtBRL(tl)} (${retT>=0?'+':''}${pct(retT)})</div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+        ${[{l:'Lucro total',v:`<span style="color:${rc(tl)}">${tl>=0?'+':''}${fmtBRL(tl)}</span>`,s:`${retT>=0?'+':''}${pct(retT)}`},
+           {l:'Acerto global',v:pct(acG),s:`${toAc} de ${toOps}`},
+           {l:'Positivos',v:`<span style="color:var(--green)">${mpos}/${recs.length}</span>`,s:pct(mpos/recs.length*100)},
+           {l:'Melhor/Pior',v:`<span style="font-size:12px"><span style="color:var(--green)">+${pct(Math.max(...rets))}</span> / <span style="color:var(--red)">${pct(Math.min(...rets))}</span></span>`,s:'por período'}]
+          .map(k=>`<div style="background:var(--bg3);border-radius:var(--radius-sm);padding:10px 12px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:3px">${k.l}</div><div style="font-size:15px;font-weight:700">${k.v}</div><div style="font-size:11px;color:var(--text2);margin-top:2px">${k.s}</div></div>`).join('')}
+      </div>
+      <div class="grid2">
+        <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Retorno por período</div><div class="month-chart" style="height:65px">${bars}</div></div>
+        <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Acerto por período</div>
+          ${recs.map(r=>{const lbl=r.dt_ini?fmtMonth(r.dt_ini):'—';const c=r.taxa_acerto>=60?'var(--green)':r.taxa_acerto>=50?'var(--yellow)':'var(--red)';
+            return`<div class="bar-row"><div class="bar-label" style="width:44px;font-size:10px">${lbl}</div><div class="bar-track"><div class="bar-fill" style="width:${r.taxa_acerto.toFixed(1)}%;background:${c}"></div></div><div class="bar-val" style="font-size:10px;color:${c}">${pct(r.taxa_acerto)}</div></div>`;}).join('')}
+        </div></div>
+      <table class="tbl" style="margin-top:12px">
+        <thead><tr><th>Período</th><th>Ops</th><th>Acertos</th><th>Acerto%</th><th>Retorno</th><th>Lucro</th><th></th></tr></thead>
+        <tbody>${recs.map(r=>{const l=r.saldo_fin-r.saldo_ini;const ret=(l/r.saldo_ini)*100;const c=rc(l);
+          return`<tr onclick="btLoadRecord(${r.id})" style="cursor:pointer"><td class="em">${r.dt_ini?fmtDate(r.dt_ini)+' – '+fmtDate(r.dt_fin):'—'}</td><td>${r.total_ops}</td><td>${r.total_acertos||'—'}</td><td>${pct(r.taxa_acerto)}</td><td style="color:${c};font-weight:700">${ret>=0?'+':''}${pct(ret)}</td><td style="color:${c}">${l>=0?'+':''}${fmtBRL(l)}</td><td><button onclick="event.stopPropagation();btDeletar(${r.id})" style="background:none;border:none;color:var(--text3);cursor:pointer">✕</button></td></tr>`;}).join('')}
+        </tbody></table></div>`;}).join('');
+}
+
+function btLoadRecord(id){const r=BT.find(x=>x.id===id);if(!r)return;currentBT=r;renderBtResult(r);showPage('bt_result');}
+
+function renderBtResult(r){
+  currentBT=r;
+  const lucro=r.saldo_fin-r.saldo_ini;const retPct=(lucro/r.saldo_ini)*100;
+  const wins=r.total_acertos||Math.round(r.total_ops*r.taxa_acerto/100);const losses=r.total_ops-wins;
+  const rb=r.saldo_ini*(r.risco/100);
+  document.getElementById('bt_r_titulo').innerHTML=`${r.par} <span class="tag-tf">${r.tf}</span>`;
+  document.getElementById('bt_r_periodo').textContent=r.dt_ini&&r.dt_fin?fmtDate(r.dt_ini)+' – '+fmtDate(r.dt_fin):'Período não informado';
+  document.getElementById('bt_r_metricas').innerHTML=`
+    <div class="metric"><div class="mlabel">Lucro</div><div class="mval" style="color:${rc(lucro)}">${lucro>=0?'+':''}${fmtBRL(lucro)}</div><div class="msub" style="color:${rc(lucro)}">${lucro>=0?'+':''}${pct(retPct)}</div></div>
+    <div class="metric"><div class="mlabel">Acerto</div><div class="mval">${pct(r.taxa_acerto)}</div><div class="msub">${wins} de ${r.total_ops}</div></div>
+    <div class="metric"><div class="mlabel">Operações</div><div class="mval">${r.total_ops}</div><div class="msub">Média: ${fmtBRL(lucro/r.total_ops)}</div></div>
+    <div class="metric"><div class="mlabel">Risco/op</div><div class="mval">${pct(r.risco)}</div><div class="msub">${fmtBRL(rb)}</div></div>`;
+  document.getElementById('bt_bar_win').style.width=pct(r.taxa_acerto);document.getElementById('bt_bar_loss').style.width=pct(100-r.taxa_acerto);
+  document.getElementById('bt_lbl_win').textContent=`${wins} (${pct(r.taxa_acerto)})`;document.getElementById('bt_lbl_loss').textContent=`${losses} (${pct(100-r.taxa_acerto)})`;
+  let ex=`Risco/op: <strong>${fmtBRL(rb)}</strong><br>`;
+  if(r.rr_medio){const e=(r.taxa_acerto/100)*r.rr_medio-(1-r.taxa_acerto/100);ex+=`RR: <strong>${fmt(r.rr_medio,2)}</strong> · Expectância: <strong style="color:${rc(e)}">${fmt(e,3)}R</strong><br>`;}
+  else ex+=`RR break-even: <strong>${fmt((1-r.taxa_acerto/100)/(r.taxa_acerto/100),2)}</strong><br>`;
+  ex+=`Lucro: <strong style="color:${rc(lucro)}">${fmtBRL(lucro)}</strong>`;
+  document.getElementById('bt_r_exp').innerHTML=ex;
+  const ac_t=r.taxa_acerto>=60?'ok':r.taxa_acerto>=50?'warn':'bad';
+  const re_t=retPct>=2?'ok':retPct>=0.5?'warn':'bad';
+  const ri_t=r.risco<=1?'ok':r.risco<=2?'warn':'bad';
+  let v=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span>Acerto (${pct(r.taxa_acerto)})</span>${badge(ac_t)}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span>Retorno (${pct(retPct)})</span>${badge(re_t)}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span>Risco/op (${pct(r.risco)})</span>${badge(ri_t)}</div>`;
+  if(r.rr_medio){const t=r.rr_medio>=2?'ok':r.rr_medio>=1?'warn':'bad';v+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span>RR (${fmt(r.rr_medio,2)})</span>${badge(t)}</div>`;}
+  document.getElementById('bt_r_verdicts').innerHTML=v;
+  const ins=[];
+  if(r.taxa_acerto>=65)ins.push(`<strong>Acerto elevado (${pct(r.taxa_acerto)})</strong> — ${wins} acertos em ${r.total_ops} operações.`);
+  else if(r.taxa_acerto<50)ins.push(`<strong>Acerto baixo (${pct(r.taxa_acerto)})</strong> — revise os critérios de entrada.`);
+  if(retPct<1&&r.taxa_acerto>=60)ins.push(`<strong>Retorno baixo vs. acerto alto</strong> — verifique se os alvos estão sendo cortados cedo.`);
+  if(!ins.length)ins.push('Estratégia dentro dos parâmetros normais.');
+  document.getElementById('bt_r_insights').innerHTML=ins.map(i=>`<div class="ii">${i}</div>`).join('');
+}
+
+function renderBtHist(){
+  const el=document.getElementById('bt_hist_content');
+  if(!BT.length){el.innerHTML='<div class="tbl-empty">Nenhum backtest registrado.</div>';return;}
+  el.innerHTML=`<table class="tbl"><thead><tr><th>Período</th><th>Ativo</th><th>TF</th><th>Ops</th><th>Acertos</th><th>Acerto%</th><th>Retorno</th><th>Lucro</th><th>RR</th><th></th></tr></thead>
+    <tbody>${BT.map(r=>{const l=r.saldo_fin-r.saldo_ini;const ret=(l/r.saldo_ini)*100;const c=rc(l);
+      return`<tr onclick="btLoadRecord(${r.id})" style="cursor:pointer"><td class="em">${r.dt_ini?fmtDate(r.dt_ini)+' – '+fmtDate(r.dt_fin):'—'}</td><td class="em">${r.par}</td><td><span class="tag-tf">${r.tf}</span></td><td>${r.total_ops}</td><td>${r.total_acertos||'—'}</td><td>${pct(r.taxa_acerto)}</td><td style="color:${c};font-weight:700">${ret>=0?'+':''}${pct(ret)}</td><td style="color:${c}">${l>=0?'+':''}${fmtBRL(l)}</td><td>${r.rr_medio?fmt(r.rr_medio,2):'—'}</td>
+      <td><button onclick="event.stopPropagation();btDeletar(${r.id})" style="background:none;border:none;color:var(--text3);cursor:pointer">✕</button></td></tr>`;}).join('')}
+    </tbody></table>`;
+}
+
+// ── CONTAS CRUD ───────────────────────────────────────────────────────
+function abrirModalConta(conta){
+  document.getElementById('modal_conta_title').textContent=conta?'Editar conta':'Nova conta — Mesa Proprietária';
+  document.getElementById('mc_edit_id').value=conta?conta.id:'';
+  document.getElementById('mc_nome').value=conta?conta.nome:'';
+  document.getElementById('mc_corretora').value=conta?(conta.corretora||''):'';
+  document.getElementById('mc_valor').value=conta?conta.valor:'';
+  document.getElementById('mc_dtini').value=conta?(conta.dt_inicio||''):'';
+  document.getElementById('mc_dd_diario').value=conta?conta.dd_diario:'';
+  document.getElementById('mc_dd_total').value=conta?conta.dd_total:'';
+  document.getElementById('mc_meta').value=conta?conta.meta_lucro:'';
+  document.getElementById('mc_comissao').value=conta?(conta.comissao_padrao||0):'';
+  document.getElementById('mc_obs').value=conta?(conta.obs||''):'';
+  abrirModal('modal_conta');
+}
+function abrirModalEditarConta(){const c=CONTAS.find(x=>x.id===currentContaId);if(c)abrirModalConta(c);}
+
+async function salvarConta(){
+  const nome=document.getElementById('mc_nome').value.trim();
+  const valor=parseFloat(document.getElementById('mc_valor').value);
+  const dd_d=parseFloat(document.getElementById('mc_dd_diario').value);
+  const dd_t=parseFloat(document.getElementById('mc_dd_total').value);
+  const meta=parseFloat(document.getElementById('mc_meta').value);
+  if(!nome||!valor||isNaN(dd_d)||isNaN(dd_t)||isNaN(meta)){alert('Preencha os campos obrigatórios.');return;}
+  const p={nome,corretora:document.getElementById('mc_corretora').value,valor,dd_diario:dd_d,dd_total:dd_t,meta_lucro:meta,
+    comissao_padrao:parseFloat(document.getElementById('mc_comissao').value)||0,
+    dt_inicio:document.getElementById('mc_dtini').value||null,obs:document.getElementById('mc_obs').value};
+  const eid=document.getElementById('mc_edit_id').value;
+  let conta;
+  if(eid){conta=await api(`/api/contas/${eid}`,{method:'PUT',body:JSON.stringify(p)});toast('Conta atualizada ✓');}
+  else{conta=await api('/api/contas',{method:'POST',body:JSON.stringify(p)});toast('Conta criada ✓');}
+  CONTAS=await api('/api/contas');fecharModal('modal_conta');renderContaSidebar();renderContasLista();
+  if(document.getElementById('page_conta_dash').classList.contains('show')){await loadOps(conta.id);renderContaDash();}
+}
+async function deletarConta(id){
+  if(!confirm('Excluir esta conta e todas as operações?'))return;
+  await api(`/api/contas/${id}`,{method:'DELETE'});
+  CONTAS=await api('/api/contas');delete OPS[id];renderContaSidebar();renderContasLista();
+  if(currentContaId===id){currentContaId=null;showPage('contas_lista');}toast('Conta excluída');
+}
+
+function renderContaSidebar(){
+  const el=document.getElementById('conta_sidebar_list');
+  if(!CONTAS.length){el.innerHTML='<div style="font-size:11px;color:var(--text3);padding:4px 0">Nenhuma conta ainda</div>';return;}
+  el.innerHTML=CONTAS.filter(c=>c.ativa).map(c=>`<div class="conta-sidebar-item ${c.id===currentContaId?'active-conta':''}" onclick="abrirContaDash(${c.id})">
+    <div class="csi-name">${c.nome}</div>
+    <div class="csi-info">${fmtBRL(c.valor)} · DD ${c.dd_diario}%/dia · Meta ${c.meta_lucro}%${c.comissao_padrao?` · Com. $${fmt(c.comissao_padrao)}`:''}
+    </div></div>`).join('');
+}
+
+function renderContasLista(){
+  const el=document.getElementById('contas_grid');
+  if(!CONTAS.length){el.innerHTML=`<div class="empty-state"><div class="ei">🏦</div><div class="et">Nenhuma conta cadastrada</div><div class="es">Crie sua primeira conta de mesa proprietária.</div><button class="btn-primary" onclick="abrirModalConta()">+ Nova conta</button></div>`;return;}
+  el.innerHTML=CONTAS.map(c=>`<div class="conta-card" onclick="abrirContaDash(${c.id})">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div><div style="font-size:16px;font-weight:700">${c.nome}</div><div style="font-size:11px;color:var(--text2);margin-top:2px">${c.corretora||'—'} · ${c.dt_inicio?fmtDate(c.dt_inicio):'sem data'}</div></div>
+      <div class="btn-row">
+        <button class="btn-secondary" style="font-size:11px;padding:4px 10px" onclick="event.stopPropagation();abrirModalConta(CONTAS.find(x=>x.id==${c.id}))">Editar</button>
+        <button class="btn-red" style="font-size:11px;padding:4px 10px" onclick="event.stopPropagation();deletarConta(${c.id})">Excluir</button>
+      </div></div>
+    <div class="cc-kpis">
+      <div class="cc-kpi"><div class="ck-l">Valor</div><div class="ck-v">${fmtBRL(c.valor)}</div><div class="ck-s">capital</div></div>
+      <div class="cc-kpi"><div class="ck-l">DD diário</div><div class="ck-v" style="color:var(--yellow)">${c.dd_diario}%</div><div class="ck-s">${fmtBRL(c.valor*c.dd_diario/100)}</div></div>
+      <div class="cc-kpi"><div class="ck-l">DD total</div><div class="ck-v" style="color:var(--red)">${c.dd_total}%</div><div class="ck-s">${fmtBRL(c.valor*c.dd_total/100)}</div></div>
+      <div class="cc-kpi"><div class="ck-l">Meta</div><div class="ck-v" style="color:var(--green)">${c.meta_lucro}%</div><div class="ck-s">${fmtBRL(c.valor*c.meta_lucro/100)}</div></div>
+      <div class="cc-kpi"><div class="ck-l">Comissão/op</div><div class="ck-v" style="color:var(--blue)">${c.comissao_padrao?'$'+fmt(c.comissao_padrao):'—'}</div><div class="ck-s">padrão</div></div>
+    </div>
+    ${c.obs?`<div style="font-size:12px;color:var(--text3);margin-top:6px">${c.obs}</div>`:''}
+  </div>`).join('');
+}
+
+// ── CONTA DASHBOARD ───────────────────────────────────────────────────
+async function abrirContaDash(contaId){
+  currentContaId=contaId;await loadOps(contaId);showPage('conta_dash');renderContaSidebar();
+}
+
+function setOpsView(v,el){
+  opsView=v;
+  document.querySelectorAll('#page_conta_dash .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  document.getElementById('cd_ops_hoje').style.display=v==='hoje'?'block':'none';
+  document.getElementById('cd_ops_todas').style.display=v==='todas'?'block':'none';
+  document.getElementById('cd_ops_stats').style.display=v==='stats'?'block':'none';
+  renderContaDash();
+}
+
+function renderContaDash(){
+  const conta=CONTAS.find(c=>c.id===currentContaId);if(!conta)return;
+  const ops=(OPS[currentContaId]||[]);
+  const comPadrao=conta.comissao_padrao||0;
+
+  document.getElementById('cd_title').textContent=conta.nome;
+  document.getElementById('cd_sub').textContent=`${conta.corretora||'Mesa proprietária'} · ${fmtBRL(conta.valor)} · Início: ${conta.dt_inicio?fmtDate(conta.dt_inicio):'—'}`;
+
+  // Cálculos com comissão
+  const lucrosBrutos=ops.map(o=>o.resultado);
+  const comissoes=ops.map(o=>Math.abs(o.comissao||0));
+  const lucrosLiq=ops.map((o,i)=>lucrosBrutos[i]-comissoes[i]);
+  const lucroTotalBruto=lucrosBrutos.reduce((a,b)=>a+b,0);
+  const totalComissoes=comissoes.reduce((a,b)=>a+b,0);
+  const lucroTotalLiq=lucrosLiq.reduce((a,b)=>a+b,0);
+  const saldoAtual=conta.valor+lucroTotalLiq;
+  const retTotal=(lucroTotalLiq/conta.valor)*100;
+
+  // DD usando resultado líquido
+  const ddTotalUsado=lucroTotalLiq<0?Math.abs(lucroTotalLiq/conta.valor)*100:0;
+  const metaValor=conta.valor*(conta.meta_lucro/100);
+  const ddTotalMax=conta.valor*(conta.dd_total/100);
+  const ddDiarioMax=conta.valor*(conta.dd_diario/100);
+
+  const todayStr=today();
+  const opsHoje=ops.filter(o=>o.dt_operacao===todayStr);
+  const lucroHojeLiq=opsHoje.reduce((s,o)=>s+liq(o),0);
+  const ddHojeUsado=lucroHojeLiq<0?Math.abs(lucroHojeLiq/conta.valor)*100:0;
+
+  const winOps=ops.filter(o=>liq(o)>0);const lossOps=ops.filter(o=>liq(o)<0);
+  const acerto=ops.length>0?(winOps.length/ops.length)*100:0;
+
+  // Info comissão
+  const comEl=document.getElementById('cd_comissao_info');
+  if(totalComissoes>0){
+    comEl.style.display='block';
+    comEl.textContent=`💰 Total de comissões pagas: ${fmtBRL(totalComissoes)} · PnL bruto: ${fmtBRL(lucroTotalBruto)} · Resultado líquido: ${fmtBRL(lucroTotalLiq)}`;
+  } else comEl.style.display='none';
+
+  // Alerta DD
+  const alertEl=document.getElementById('cd_alert');
+  alertEl.style.display='none';alertEl.className='dd-alert';
+  if(ddHojeUsado>=conta.dd_diario){alertEl.textContent=`🚫 DD diário atingido (${pct(ddHojeUsado)}). PARE de operar hoje.`;alertEl.className='dd-alert danger';alertEl.style.display='block';}
+  else if(ddHojeUsado>=conta.dd_diario*0.8){alertEl.textContent=`⚠️ Atenção: ${pct(ddHojeUsado)} do DD diário usado (limite: ${pct(conta.dd_diario)}).`;alertEl.className='dd-alert warn';alertEl.style.display='block';}
+  else if(ddTotalUsado>=conta.dd_total*0.8){alertEl.textContent=`⚠️ DD total em ${pct(ddTotalUsado)} — próximo do limite de ${pct(conta.dd_total)}.`;alertEl.className='dd-alert warn';alertEl.style.display='block';}
+
+  // KPIs (usando líquido)
+  document.getElementById('cd_kpis').innerHTML=`
+    <div class="metric"><div class="mlabel">Saldo líquido</div><div class="mval">${fmtBRL(saldoAtual)}</div><div class="msub" style="color:${rc(lucroTotalLiq)}">${lucroTotalLiq>=0?'+':''}${fmtBRL(lucroTotalLiq)} (${lucroTotalLiq>=0?'+':''}${pct(retTotal)})</div></div>
+    <div class="metric"><div class="mlabel">Hoje (líquido)</div><div class="mval" style="color:${rc(lucroHojeLiq)}">${lucroHojeLiq>=0?'+':''}${fmtBRL(lucroHojeLiq)}</div><div class="msub">${opsHoje.length} op${opsHoje.length!==1?'s':''} · com. ${fmtBRL(opsHoje.reduce((s,o)=>s+Math.abs(o.comissao||0),0))}</div></div>
+    <div class="metric"><div class="mlabel">Taxa de acerto</div><div class="mval">${ops.length>0?pct(acerto):'—'}</div><div class="msub">${winOps.length} wins · ${lossOps.length} losses</div></div>
+    <div class="metric"><div class="mlabel">Comissões total</div><div class="mval" style="color:var(--yellow)">${fmtBRL(totalComissoes)}</div><div class="msub">${ops.length} operações · ${fmtBRL(ops.length>0?totalComissoes/ops.length:0)}/op</div></div>`;
+
+  // DD bars (líquido)
+  const ddDiarioPct=Math.min(ddHojeUsado/conta.dd_diario*100,100);
+  const ddTotalPct=Math.min(ddTotalUsado/conta.dd_total*100,100);
+  const ddDC=ddDiarioPct>=100?'var(--red)':ddDiarioPct>=80?'var(--yellow)':'var(--green)';
+  const ddTC=ddTotalPct>=100?'var(--red)':ddTotalPct>=80?'var(--yellow)':'var(--blue)';
+  document.getElementById('cd_dd_bars').innerHTML=`
+    <div class="dd-bar-wrap">
+      <div class="dd-bar-header"><span style="color:var(--text2)">DD Diário (líquido)</span>
+        <span style="font-weight:700;color:${ddDC}">${pct(ddHojeUsado)} / ${pct(conta.dd_diario)} &nbsp;<span style="color:var(--text3);font-weight:400">(${fmtBRL(Math.abs(lucroHojeLiq))} / ${fmtBRL(ddDiarioMax)})</span></span></div>
+      <div class="dd-track"><div class="dd-fill" style="width:${ddDiarioPct.toFixed(1)}%;background:${ddDC}"></div></div>
+    </div>
+    <div class="dd-bar-wrap">
+      <div class="dd-bar-header"><span style="color:var(--text2)">DD Total (líquido)</span>
+        <span style="font-weight:700;color:${ddTC}">${pct(ddTotalUsado)} / ${pct(conta.dd_total)} &nbsp;<span style="color:var(--text3);font-weight:400">(${fmtBRL(Math.abs(Math.min(lucroTotalLiq,0)))} / ${fmtBRL(ddTotalMax)})</span></span></div>
+      <div class="dd-track"><div class="dd-fill" style="width:${ddTotalPct.toFixed(1)}%;background:${ddTC}"></div></div>
+    </div>
+    <div style="margin-top:8px;font-size:12px;color:var(--text2)">
+      Margem diária restante: <strong style="color:${ddDC}">${fmtBRL(Math.max(ddDiarioMax-Math.abs(lucroHojeLiq),0))}</strong> &nbsp;|&nbsp;
+      Margem total restante: <strong style="color:${ddTC}">${fmtBRL(Math.max(ddTotalMax-Math.abs(Math.min(lucroTotalLiq,0)),0))}</strong>
+    </div>`;
+
+  // Meta bar (líquido)
+  const metaPct=Math.min(Math.max(lucroTotalLiq/metaValor*100,0),100);
+  const metaC=metaPct>=100?'var(--gold)':metaPct>=60?'var(--green)':'var(--blue)';
+  document.getElementById('cd_meta_bar').innerHTML=`
+    <div class="dd-bar-wrap">
+      <div class="dd-bar-header"><span style="color:var(--text2)">Meta ${conta.meta_lucro}% (líquido)</span>
+        <span style="font-weight:700;color:${metaC}">${pct(Math.max(retTotal,0))} / ${pct(conta.meta_lucro)} &nbsp;<span style="color:var(--text3);font-weight:400">(${fmtBRL(Math.max(lucroTotalLiq,0))} / ${fmtBRL(metaValor)})</span></span></div>
+      <div class="dd-track" style="height:12px"><div class="dd-fill" style="width:${metaPct.toFixed(1)}%;background:${metaC}"></div></div>
+    </div>
+    ${metaPct>=100?`<div style="margin-top:8px;padding:8px 12px;background:var(--gold-dim);border-radius:var(--radius-sm);font-size:13px;color:var(--gold);font-weight:700">🎯 Meta atingida!</div>`:''}
+    <div style="margin-top:10px;font-size:12px;color:var(--text2)">Faltam: <strong style="color:${metaC}">${fmtBRL(Math.max(metaValor-lucroTotalLiq,0))}</strong></div>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      ${[{l:'Capital inicial',v:fmtBRL(conta.valor)},{l:'PnL bruto',v:(lucroTotalBruto>=0?'+':'')+fmtBRL(lucroTotalBruto),c:rc(lucroTotalBruto)},
+         {l:'Comissões',v:'-'+fmtBRL(totalComissoes),c:'var(--yellow)'},{l:'Resultado líquido',v:(lucroTotalLiq>=0?'+':'')+fmtBRL(lucroTotalLiq),c:rc(lucroTotalLiq)},
+         {l:'Saldo atual',v:fmtBRL(saldoAtual),c:rc(lucroTotalLiq)},{l:'Meta',v:fmtBRL(metaValor),c:'var(--green)'}]
+        .map(r=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">${r.l}</span><span style="font-weight:600;color:${r.c||'var(--text)'}">${r.v}</span></div>`).join('')}
+    </div>`;
+
+  // Equity (líquido)
+  setTimeout(()=>drawEquityOps('cd_equity',conta,ops),60);
+
+  // Barras por dia (líquido)
+  const porDia={};
+  ops.forEach(o=>{if(!porDia[o.dt_operacao])porDia[o.dt_operacao]=0;porDia[o.dt_operacao]+=liq(o);});
+  const dias=Object.entries(porDia).sort((a,b)=>a[0].localeCompare(b[0]));
+  const maxDia=Math.max(...dias.map(([,v])=>Math.abs(v)),0.01);
+  document.getElementById('cd_day_bars').innerHTML=dias.length?dias.map(([d,v])=>{
+    const h=Math.max(Math.abs(v)/maxDia*70,2);const c=v>=0?'var(--green)':'var(--red)';const lbl=d.slice(5).replace('-','/');
+    return`<div class="month-col"><div class="mbar-val" style="color:${c}">${v>=0?'+':''}${fmt(v,0)}</div><div class="mbar" style="height:${h}px;background:${c}"></div><div class="mbar-label">${lbl}</div></div>`;}).join('')
+    :'<div style="color:var(--text3);font-size:12px;padding:20px;text-align:center">Sem operações</div>';
+
+  // Ops hoje
+  const hoje=ops.filter(o=>o.dt_operacao===todayStr);
+  renderOpsTable('cd_ops_hoje',hoje,'Nenhuma operação hoje');
+  renderOpsTable('cd_ops_todas',[...ops].reverse(),'Nenhuma operação registrada');
+  renderOpsStats('cd_ops_stats',conta,ops);
+}
+
+function renderOpsTable(elId,ops,emptyMsg){
+  const el=document.getElementById(elId);
+  if(!ops.length){el.innerHTML=`<div class="tbl-empty">${emptyMsg}</div>`;return;}
+  el.innerHTML=`<table class="tbl"><thead><tr><th>Data</th><th>Hora</th><th>Par</th><th>Dir.</th><th>TF</th><th>Setup</th><th>Lots</th><th>PnL bruto</th><th>Comissão</th><th>Líquido</th><th>Obs</th><th></th></tr></thead>
+    <tbody>${ops.map(o=>{const liqV=liq(o);const com=Math.abs(o.comissao||0);
+      return`<tr>
+        <td>${fmtDate(o.dt_operacao)}</td><td>${o.horario||'—'}</td>
+        <td class="em">${o.paridade}</td>
+        <td><span class="badge ${o.direcao==='Compra'?'badge-ok':'badge-bad'}" style="font-size:10px">${o.direcao}</span></td>
+        <td>${o.timeframe?`<span class="tag-tf">${o.timeframe}</span>`:'—'}</td>
+        <td>${o.setup||'—'}</td>
+        <td>${o.lots?fmt(o.lots,2):'—'}</td>
+        <td style="color:${rc(o.resultado)};font-weight:600">${o.resultado>=0?'+':''}${fmtBRL(o.resultado)}</td>
+        <td style="color:var(--yellow)">${com>0?'-'+fmtBRL(com):'—'}</td>
+        <td style="font-weight:700;color:${rc(liqV)}">${liqV>=0?'+':''}${fmtBRL(liqV)}</td>
+        <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${o.obs||''}">${o.obs||'—'}</td>
+        <td style="white-space:nowrap">
+          <button onclick="editarOp(${o.id})" style="background:none;border:none;color:var(--text3);cursor:pointer;margin-right:4px">✏️</button>
+          <button onclick="deletarOp(${o.id})" style="background:none;border:none;color:var(--text3);cursor:pointer">✕</button>
+        </td></tr>`;}).join('')}
+    </tbody></table>`;
+}
+
+function renderOpsStats(elId,conta,ops){
+  const el=document.getElementById(elId);
+  if(!ops.length){el.innerHTML='<div class="tbl-empty">Nenhuma operação para analisar</div>';return;}
+  const liqOps=ops.map(o=>liq(o));
+  const wins=liqOps.filter(v=>v>0);const losses=liqOps.filter(v=>v<0);
+  const acerto=ops.length>0?(wins.length/ops.length)*100:0;
+  const lucroTotalLiq=liqOps.reduce((a,b)=>a+b,0);
+  const totalCom=ops.reduce((s,o)=>s+Math.abs(o.comissao||0),0);
+  const avgWin=wins.length?wins.reduce((a,b)=>a+b,0)/wins.length:0;
+  const avgLoss=losses.length?losses.reduce((a,b)=>a+b,0)/losses.length:0;
+  const rrMed=avgLoss!==0?Math.abs(avgWin/avgLoss):0;
+  const exp=acerto/100*rrMed-(1-acerto/100);
+  const parStats={};ops.forEach(o=>{const p=o.paridade;if(!parStats[p])parStats[p]={ops:0,lucro:0,wins:0,com:0};parStats[p].ops++;parStats[p].lucro+=liq(o);parStats[p].com+=Math.abs(o.comissao||0);if(liq(o)>0)parStats[p].wins++;});
+  const setupStats={};ops.forEach(o=>{const s=o.setup||'Sem setup';if(!setupStats[s])setupStats[s]={ops:0,lucro:0,wins:0};setupStats[s].ops++;setupStats[s].lucro+=liq(o);if(liq(o)>0)setupStats[s].wins++;});
+  el.innerHTML=`<div class="grid3">
+    <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:14px">
+      <div class="card-title">Performance (líquido)</div>
+      ${[{l:'Total ops',v:ops.length},{l:'Taxa de acerto',v:pct(acerto),c:acerto>=60?'var(--green)':acerto>=50?'var(--yellow)':'var(--red)'},
+         {l:'Lucro total líq.',v:(lucroTotalLiq>=0?'+':'')+fmtBRL(lucroTotalLiq),c:rc(lucroTotalLiq)},
+         {l:'Total comissões',v:fmtBRL(totalCom),c:'var(--yellow)'},
+         {l:'Avg win (líq.)',v:fmtBRL(avgWin),c:'var(--green)'},{l:'Avg loss (líq.)',v:fmtBRL(avgLoss),c:'var(--red)'},
+         {l:'RR médio',v:fmt(rrMed,2)},{l:'Expectância',v:fmt(exp,3)+'R',c:rc(exp)}]
+        .map(r=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">${r.l}</span><span style="font-weight:600;color:${r.c||'var(--text)'}">${r.v}</span></div>`).join('')}
+    </div>
+    <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:14px">
+      <div class="card-title">Por paridade</div>
+      <table class="tbl" style="font-size:11px"><thead><tr><th>Par</th><th>Ops</th><th>Ac%</th><th>Liq.</th><th>Com.</th></tr></thead>
+      <tbody>${Object.entries(parStats).sort((a,b)=>b[1].lucro-a[1].lucro).map(([par,s])=>`<tr>
+        <td class="em">${par}</td><td>${s.ops}</td><td>${pct(s.wins/s.ops*100)}</td>
+        <td style="color:${rc(s.lucro)};font-weight:700">${s.lucro>=0?'+':''}${fmtBRL(s.lucro)}</td>
+        <td style="color:var(--yellow)">${fmtBRL(s.com)}</td></tr>`).join('')}</tbody></table>
+    </div>
+    <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:14px">
+      <div class="card-title">Por setup</div>
+      <table class="tbl" style="font-size:11px"><thead><tr><th>Setup</th><th>Ops</th><th>Ac%</th><th>Liq.</th></tr></thead>
+      <tbody>${Object.entries(setupStats).sort((a,b)=>b[1].lucro-a[1].lucro).map(([s,v])=>`<tr>
+        <td class="em">${s}</td><td>${v.ops}</td><td>${pct(v.wins/v.ops*100)}</td>
+        <td style="color:${rc(v.lucro)};font-weight:700">${v.lucro>=0?'+':''}${fmtBRL(v.lucro)}</td></tr>`).join('')}</tbody></table>
+    </div></div>`;
+}
+
+// ── OPERAÇÕES CRUD ────────────────────────────────────────────────────
+function abrirModalOp(op){
+  const conta=CONTAS.find(c=>c.id===currentContaId);
+  document.getElementById('modal_op_title').textContent=op?'Editar operação':'Lançar operação';
+  document.getElementById('mo_edit_id').value=op?op.id:'';
+  document.getElementById('mo_data').value=op?op.dt_operacao:today();
+  document.getElementById('mo_hora').value=op?(op.horario||''):'';
+  document.getElementById('mo_par').value=op?op.paridade:'XAUUSD';
+  document.getElementById('mo_dir').value=op?op.direcao:'Compra';
+  document.getElementById('mo_tf').value=op?(op.timeframe||''):'';
+  document.getElementById('mo_setup').value=op?(op.setup||''):'';
+  document.getElementById('mo_resultado').value=op?op.resultado:'';
+  document.getElementById('mo_comissao').value=op?(op.comissao||0):(conta?conta.comissao_padrao:0)||'';
+  document.getElementById('mo_ticket').value=op?(op.ticket||''):'';
+  document.getElementById('mo_lots').value=op?(op.lots||''):'';
+  document.getElementById('mo_sl').value=op?(op.sl||''):'';
+  document.getElementById('mo_tp').value=op?(op.tp||''):'';
+  document.getElementById('mo_duracao').value=op?(op.duracao||''):'';
+  document.getElementById('mo_obs').value=op?(op.obs||''):'';
+  document.getElementById('mo_liquido_preview').style.display='none';
+  calcLiquido();
+  abrirModal('modal_op');
+}
+function editarOp(id){const o=(OPS[currentContaId]||[]).find(x=>x.id===id);if(o)abrirModalOp(o);}
+
+async function salvarOp(){
+  const data=document.getElementById('mo_data').value;
+  const par=document.getElementById('mo_par').value.trim();
+  const res=parseFloat(document.getElementById('mo_resultado').value);
+  if(!data||!par||isNaN(res)){alert('Preencha data, paridade e resultado.');return;}
+  const com=parseFloat(document.getElementById('mo_comissao').value)||0;
+  const p={dt_operacao:data,horario:document.getElementById('mo_hora').value,paridade:par,
+    direcao:document.getElementById('mo_dir').value,timeframe:document.getElementById('mo_tf').value,
+    setup:document.getElementById('mo_setup').value,resultado:res,comissao:com,
+    ticket:document.getElementById('mo_ticket').value,
+    lots:parseFloat(document.getElementById('mo_lots').value)||null,
+    sl:parseFloat(document.getElementById('mo_sl').value)||null,
+    tp:parseFloat(document.getElementById('mo_tp').value)||null,
+    duracao:document.getElementById('mo_duracao').value,
+    obs:document.getElementById('mo_obs').value};
+  const eid=document.getElementById('mo_edit_id').value;
+  if(eid){await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});toast('Operação atualizada ✓');}
+  else{await api(`/api/contas/${currentContaId}/operacoes`,{method:'POST',body:JSON.stringify(p)});toast('Operação lançada ✓');}
+  await loadOps(currentContaId);fecharModal('modal_op');renderContaDash();
+}
+async function deletarOp(id){
+  if(!confirm('Excluir esta operação?'))return;
+  await api(`/api/operacoes/${id}`,{method:'DELETE'});
+  await loadOps(currentContaId);renderContaDash();toast('Operação excluída');
+}
+
+// ── CANVAS ────────────────────────────────────────────────────────────
+function drawLinePath(ctx,pts,W,H){
+  const vals=pts.map(p=>p.val);const minV=Math.min(...vals);const maxV=Math.max(...vals);
+  const range=maxV-minV||1;const pad={t:12,r:12,b:26,l:72};
+  const cW=W-pad.l-pad.r;const cH=H-pad.t-pad.b;
+  const x=i=>pad.l+(i/(pts.length-1||1))*cW;const y=v=>pad.t+cH-((v-minV)/range)*cH;
+  ctx.strokeStyle='#222';ctx.lineWidth=1;
+  [0,.5,1].forEach(f=>{const yy=pad.t+cH*(1-f);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(pad.l+cW,yy);ctx.stroke();
+    ctx.fillStyle='#444';ctx.font='10px Inter,system-ui';ctx.textAlign='right';ctx.fillText('$'+fmt(minV+range*f,0),pad.l-5,yy+4);});
+  const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+cH);
+  grad.addColorStop(0,'rgba(111,207,74,0.2)');grad.addColorStop(1,'rgba(111,207,74,0)');
+  ctx.beginPath();ctx.moveTo(x(0),y(pts[0].val));
+  pts.forEach((p,i)=>ctx.lineTo(x(i),y(p.val)));
+  ctx.lineTo(x(pts.length-1),pad.t+cH);ctx.lineTo(x(0),pad.t+cH);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();ctx.strokeStyle='#6fcf4a';ctx.lineWidth=2;
+  pts.forEach((p,i)=>{if(i===0)ctx.moveTo(x(i),y(p.val));else ctx.lineTo(x(i),y(p.val));});ctx.stroke();
+  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(x(i),y(p.val),3,0,Math.PI*2);
+    ctx.fillStyle='#0f0f0f';ctx.fill();ctx.strokeStyle='#6fcf4a';ctx.lineWidth=1.5;ctx.stroke();
+    if(i%Math.max(1,Math.ceil(pts.length/10))===0||i===pts.length-1){
+      ctx.fillStyle='#555';ctx.font='9px Inter,system-ui';ctx.textAlign='center';ctx.fillText(p.label,x(i),H-4);}});
+}
+
+function drawEquity(canvasId,recs){
+  const canvas=document.getElementById(canvasId);if(!canvas)return;
+  const dpr=window.devicePixelRatio||1;const W=canvas.parentElement.offsetWidth-36||500;const H=150;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  if(!recs||recs.length<2){ctx.fillStyle='#444';ctx.font='13px Inter,system-ui';ctx.textAlign='center';ctx.fillText('Registre mais períodos para ver a curva',W/2,H/2);return;}
+  const pts=[];let bal=recs[0].saldo_ini;
+  pts.push({label:recs[0].dt_ini?fmtMonth(recs[0].dt_ini):'Início',val:bal});
+  recs.forEach(r=>{bal=r.saldo_fin;pts.push({label:r.dt_fin?fmtMonth(r.dt_fin):r.par,val:bal});});
+  drawLinePath(ctx,pts,W,H);
+}
+
+function drawEquityOps(canvasId,conta,ops){
+  const canvas=document.getElementById(canvasId);if(!canvas)return;
+  const dpr=window.devicePixelRatio||1;const W=canvas.parentElement.offsetWidth-36||500;const H=150;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  if(!ops||!ops.length){ctx.fillStyle='#444';ctx.font='13px Inter,system-ui';ctx.textAlign='center';ctx.fillText('Nenhuma operação registrada',W/2,H/2);return;}
+  const pts=[{label:'Início',val:conta.valor}];let bal=conta.valor;
+  ops.forEach((o,i)=>{bal+=liq(o);pts.push({label:o.dt_operacao?o.dt_operacao.slice(5).replace('-','/'):'#'+(i+1),val:bal});});
+  drawLinePath(ctx,pts,W,H);
+}
+
+function drawEquityPoints(canvasId,pts){
+  const canvas=document.getElementById(canvasId);if(!canvas)return;
+  const dpr=window.devicePixelRatio||1;const W=canvas.parentElement.offsetWidth-36||500;const H=150;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  if(!pts||!pts.length){ctx.fillStyle='#444';ctx.font='13px Inter,system-ui';ctx.textAlign='center';ctx.fillText('Nenhuma operação registrada',W/2,H/2);return;}
+  let drawPts = pts;
+  if(drawPts.length === 1) {
+    drawPts = [pts[0], { label: pts[0].label, val: pts[0].val }];
+  }
+  drawLinePath(ctx,drawPts,W,H);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+async function init(){
+  await loadAll();showPage('bt_dash');
+  document.querySelectorAll('.nav-btn')[0].classList.add('active');
+}
+init();
+window.addEventListener('resize',()=>{
+  const a=document.querySelector('.page.show');if(!a)return;
+  if(a.id==='page_bt_dash')setTimeout(()=>drawEquity('bt_equity_dash',BT),30);
+  if(a.id==='page_bt_result')setTimeout(()=>drawEquity('bt_equity_result',BT),30);
+  if(a.id==='page_bt_hist')setTimeout(()=>drawEquity('bt_equity_hist',BT),30);
+  if(a.id==='page_conta_dash'){const c=CONTAS.find(x=>x.id===currentContaId);if(c)setTimeout(()=>drawEquityOps('cd_equity',c,OPS[currentContaId]||[]),30);}
+});
+// ── LOT CALCULATOR LOGIC ──────────────────────────────────────────────
+let clStopMode = 'points';
+
+function setClStopMode(mode) {
+  clStopMode = mode;
+  document.getElementById('cl_tab_points').classList.toggle('active', mode === 'points');
+  document.getElementById('cl_tab_price').classList.toggle('active', mode === 'price');
+  document.getElementById('cl_stop_points_wrapper').style.display = mode === 'points' ? 'block' : 'none';
+  document.getElementById('cl_stop_price_wrapper').style.display = mode === 'price' ? 'block' : 'none';
+  
+  const asset = document.getElementById('cl_ativo').value;
+  if (asset === 'N100' && mode === 'points') {
+    document.getElementById('cl_n100_point_type_wrapper').style.display = 'block';
+  } else {
+    document.getElementById('cl_n100_point_type_wrapper').style.display = 'none';
+  }
+  calcularLote();
+}
+
+function onClAtivoChange() {
+  const asset = document.getElementById('cl_ativo').value;
+  const descPoints = document.getElementById('cl_desc_points');
+  
+  if (asset === 'XAUUSD') {
+    descPoints.textContent = 'No XAUUSD: 1000 pontos = $10.00 de oscilação do preço (2 casas decimais).';
+    document.getElementById('cl_prop_xau_wrapper').style.display = 'block';
+    document.getElementById('cl_prop_n100_wrapper').style.display = 'none';
+    document.getElementById('cl_n100_point_type_wrapper').style.display = 'none';
+    document.getElementById('cl_preco_entrada').placeholder = 'Ex: 2350.00';
+    document.getElementById('cl_preco_stop').placeholder = 'Ex: 2340.00';
+    document.getElementById('cl_preco_entrada').step = '0.01';
+    document.getElementById('cl_preco_stop').step = '0.01';
+  } else {
+    descPoints.textContent = 'No N100: 100 pontos de índice = $100.00 de oscilação do preço (ex: 18000 para 18100).';
+    document.getElementById('cl_prop_xau_wrapper').style.display = 'none';
+    document.getElementById('cl_prop_n100_wrapper').style.display = 'block';
+    if (clStopMode === 'points') {
+      document.getElementById('cl_n100_point_type_wrapper').style.display = 'block';
+    } else {
+      document.getElementById('cl_n100_point_type_wrapper').style.display = 'none';
+    }
+    document.getElementById('cl_preco_entrada').placeholder = 'Ex: 18500.00';
+    document.getElementById('cl_preco_stop').placeholder = 'Ex: 18450.00';
+    document.getElementById('cl_preco_entrada').step = '1';
+    document.getElementById('cl_preco_stop').step = '1';
+  }
+  
+  onClPricesChange();
+}
+
+function onClSaldoOrRiskPctChange() {
+  const saldo = parseFloat(document.getElementById('cl_saldo').value) || 0;
+  const pctVal = parseFloat(document.getElementById('cl_risco_pct').value) || 0;
+  
+  if (saldo > 0 && pctVal > 0) {
+    const riskUsd = (saldo * pctVal) / 100;
+    document.getElementById('cl_risco_usd').value = riskUsd.toFixed(2);
+  }
+  calcularLote();
+}
+
+function onClRiskUsdChange() {
+  const saldo = parseFloat(document.getElementById('cl_saldo').value) || 0;
+  const riskUsd = parseFloat(document.getElementById('cl_risco_usd').value) || 0;
+  
+  if (saldo > 0 && riskUsd > 0) {
+    const pctVal = (riskUsd / saldo) * 100;
+    document.getElementById('cl_risco_pct').value = pctVal.toFixed(2);
+  }
+  calcularLote();
+}
+
+function onClPricesChange() {
+  const asset = document.getElementById('cl_ativo').value;
+  const ent = parseFloat(document.getElementById('cl_preco_entrada').value) || 0;
+  const stop = parseFloat(document.getElementById('cl_preco_stop').value) || 0;
+  
+  const calcDistUsd = document.getElementById('cl_calc_dist_usd');
+  const calcDistPoints = document.getElementById('cl_calc_dist_points');
+  
+  if (ent > 0 && stop > 0) {
+    const diff = Math.abs(ent - stop);
+    if (asset === 'XAUUSD') {
+      const pts = Math.round(diff * 100);
+      calcDistUsd.textContent = '$' + diff.toFixed(2);
+      calcDistPoints.textContent = pts + ' pontos';
+    } else {
+      calcDistUsd.textContent = diff.toFixed(2) + ' pontos de índice';
+      calcDistPoints.textContent = Math.round(diff * 100) + ' pontos de plataforma';
+    }
+  } else {
+    calcDistUsd.textContent = '$0.00';
+    calcDistPoints.textContent = '0 pontos';
+  }
+  
+  calcularLote();
+}
+
+function calcularLote() {
+  const asset = document.getElementById('cl_ativo').value;
+  const riskUsd = parseFloat(document.getElementById('cl_risco_usd').value) || 0;
+  
+  let points = 0;
+  if (clStopMode === 'points') {
+    points = parseFloat(document.getElementById('cl_pontos').value) || 0;
+  } else {
+    const ent = parseFloat(document.getElementById('cl_preco_entrada').value) || 0;
+    const stop = parseFloat(document.getElementById('cl_preco_stop').value) || 0;
+    const diff = Math.abs(ent - stop);
+    
+    if (asset === 'XAUUSD') {
+      points = diff * 100; // Converte para pontos (0.01)
+    } else {
+      points = diff; // No Nasdaq por preço, a distância é a variação de índice
+    }
+  }
+  
+  const resLote = document.getElementById('cl_res_lote');
+  const resLoteDet = document.getElementById('cl_res_lote_detalhe');
+  const btnCopy = document.getElementById('cl_btn_copy');
+  
+  const resRiscoUsd = document.getElementById('cl_res_risco_usd');
+  const resRiscoPct = document.getElementById('cl_res_risco_pct');
+  const resDistancia = document.getElementById('cl_res_distancia');
+  const resValPonto = document.getElementById('cl_res_val_ponto');
+  const resValPip = document.getElementById('cl_res_val_pip');
+  const clAlerta = document.getElementById('cl_alerta');
+  
+  resRiscoUsd.textContent = '$' + fmt(riskUsd);
+  const saldo = parseFloat(document.getElementById('cl_saldo').value) || 0;
+  if (saldo > 0) {
+    resRiscoPct.textContent = pct((riskUsd / saldo) * 100);
+  } else {
+    resRiscoPct.textContent = '—';
+  }
+  
+  if (riskUsd <= 0 || points <= 0) {
+    resLote.textContent = '0.00';
+    resLoteDet.textContent = 'Insira o risco e o stop loss';
+    btnCopy.disabled = true;
+    resDistancia.textContent = '—';
+    resValPonto.textContent = '$0.00';
+    resValPip.textContent = '$0.00';
+    clAlerta.style.display = 'none';
+    return;
+  }
+  
+  let lote = 0;
+  let valPonto = 0;
+  let valPip = 0;
+  let multiplier = 1;
+  
+  if (asset === 'XAUUSD') {
+    const contractSize = parseFloat(document.getElementById('cl_xau_contract_size').value) || 100;
+    const factor = contractSize * 0.01;
+    lote = riskUsd / (points * factor);
+    lote = Math.max(0.001, lote);
+    
+    valPonto = lote * factor;
+    valPip = lote * factor * 10; // 1 pip = 10 pontos
+    resDistancia.textContent = points.toFixed(0) + ' pontos ($' + (points * 0.01).toFixed(2) + ')';
+    multiplier = factor;
+  } else {
+    const multType = document.getElementById('cl_n100_multiplier').value;
+    if (multType === 'custom') {
+      multiplier = parseFloat(document.getElementById('cl_n100_custom_val').value) || 1;
+      document.getElementById('cl_n100_multiplier_custom_wrapper').style.display = 'block';
+    } else {
+      multiplier = parseFloat(multType);
+      document.getElementById('cl_n100_multiplier_custom_wrapper').style.display = 'none';
+    }
+    
+    let stopIndexPoints = points;
+    if (clStopMode === 'points') {
+      const pointType = document.getElementById('cl_n100_point_type').value;
+      if (pointType === 'platform') {
+        stopIndexPoints = points / 100;
+      }
+    }
+    
+    lote = riskUsd / (stopIndexPoints * multiplier);
+    lote = Math.max(0.001, lote);
+    
+    valPonto = (lote * multiplier) / 100;
+    valPip = lote * multiplier;
+    resDistancia.textContent = stopIndexPoints.toFixed(2) + ' index pts (' + (stopIndexPoints * 100).toFixed(0) + ' platform pts)';
+  }
+  
+  let loteFinal = Math.round(lote * 100) / 100;
+  if (loteFinal < 0.01) {
+    loteFinal = 0.01;
+  }
+  
+  resLote.textContent = loteFinal.toFixed(2);
+  resLoteDet.textContent = `Lote ideal calculado`;
+  btnCopy.disabled = false;
+  
+  resValPonto.textContent = '$' + fmt(valPonto * (loteFinal / lote));
+  resValPip.textContent = '$' + fmt(valPip * (loteFinal / lote));
+  
+  clAlerta.style.display = 'none';
+  if (lote < 0.01) {
+    clAlerta.className = 'insight-box';
+    clAlerta.style.borderLeft = '3px solid var(--yellow)';
+    clAlerta.style.background = 'var(--yellow-dim)';
+    clAlerta.style.color = 'var(--yellow-t)';
+    clAlerta.innerHTML = `⚠️ <strong>Lote abaixo do mínimo (0.01)</strong>: O lote exato calculado foi <strong>${lote.toFixed(3)}</strong>. O stop está muito longo ou o risco assumido é muito baixo para este ativo. Usar o lote mínimo de 0.01 aumentará seu risco real para <strong>$${(points * (asset === 'XAUUSD' ? multiplier : (multiplier / 100))).toFixed(2)}</strong>.`;
+    clAlerta.style.display = 'block';
+  } else if (saldo > 0 && loteFinal * (asset === 'XAUUSD' ? 2000 : 18000) > saldo * 20) {
+    clAlerta.className = 'insight-box';
+    clAlerta.style.borderLeft = '3px solid var(--red)';
+    clAlerta.style.background = 'var(--red-dim)';
+    clAlerta.style.color = 'var(--red-t)';
+    clAlerta.innerHTML = `🚨 <strong>Alta alavancagem!</strong> Lote de <strong>${loteFinal.toFixed(2)}</strong> representa uma exposição nominal elevada para uma conta de $${fmt(saldo)}. Garanta que sua margem seja suficiente.`;
+    clAlerta.style.display = 'block';
+  }
+}
+
+function initCalcLote() {
+  document.getElementById('cl_ativo').value = 'XAUUSD';
+  document.getElementById('cl_saldo').value = '';
+  document.getElementById('cl_risco_pct').value = '';
+  document.getElementById('cl_risco_usd').value = '';
+  document.getElementById('cl_pontos').value = '';
+  document.getElementById('cl_preco_entrada').value = '';
+  document.getElementById('cl_preco_stop').value = '';
+  document.getElementById('cl_n100_multiplier').value = '1';
+  document.getElementById('cl_xau_contract_size').value = '100';
+  setClStopMode('points');
+  onClAtivoChange();
+}
+
+function copyClLote() {
+  const lote = document.getElementById('cl_res_lote').textContent;
+  navigator.clipboard.writeText(lote);
+  toast(`Lote ${lote} copiado para a área de transferência!`);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+
+// ── FLUXO DE CAIXA / FECHAMENTO MENSAL LOGIC ──────────────────────────
+function abrirModalFluxo(f) {
+  document.getElementById('modal_fluxo_title').textContent = f ? 'Editar transação' : 'Lançar transação financeira';
+  document.getElementById('mf_edit_id').value = f ? f.id : '';
+  document.getElementById('mf_tipo').value = f ? f.tipo : 'compra';
+  document.getElementById('mf_data').value = f ? f.data : today();
+  document.getElementById('mf_valor').value = f ? f.valor : '';
+  document.getElementById('mf_descricao').value = f ? f.descricao : '';
+
+  // Popula o select de contas
+  const selectConta = document.getElementById('mf_conta_id');
+  selectConta.innerHTML = '<option value="">Nenhuma / Geral</option>';
+  CONTAS.forEach(c => {
+    selectConta.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+  });
+  selectConta.value = f && f.conta_id ? f.conta_id : '';
+
+  abrirModal('modal_fluxo');
+}
+
+function abrirModalFluxoId(id) {
+  const f = FLUXO.find(x => x.id === id);
+  abrirModalFluxo(f);
+}
+
+async function salvarFluxo() {
+  const tipo = document.getElementById('mf_tipo').value;
+  const data = document.getElementById('mf_data').value;
+  const valor = parseFloat(document.getElementById('mf_valor').value);
+  const descricao = document.getElementById('mf_descricao').value.trim();
+  const conta_id = document.getElementById('mf_conta_id').value || null;
+
+  if (!tipo || !data || isNaN(valor) || !descricao) {
+    alert('Preencha os campos obrigatórios (Tipo, Data, Valor e Descrição).');
+    return;
+  }
+
+  const p = { tipo, data, valor, descricao, conta_id };
+  const eid = document.getElementById('mf_edit_id').value;
+
+  if (eid) {
+    await api(`/api/fluxo_caixa/${eid}`, { method: 'PUT', body: JSON.stringify(p) });
+    toast('Transação atualizada ✓');
+  } else {
+    await api('/api/fluxo_caixa', { method: 'POST', body: JSON.stringify(p) });
+    toast('Transação salva ✓');
+  }
+
+  FLUXO = await api('/api/fluxo_caixa');
+  fecharModal('modal_fluxo');
+  renderFechamento();
+}
+
+async function deletarFluxo(id) {
+  if (!confirm('Excluir esta transação?')) return;
+  await api(`/api/fluxo_caixa/${id}`, { method: 'DELETE' });
+  FLUXO = await api('/api/fluxo_caixa');
+  renderFechamento();
+  toast('Transação excluída');
+}
+
+function renderFechamento() {
+  const compras = FLUXO.filter(f => f.tipo === 'compra');
+  const saques = FLUXO.filter(f => f.tipo === 'saque');
+
+  const totalCompras = compras.reduce((s, f) => s + f.valor, 0);
+  const totalSaques = saques.reduce((s, f) => s + f.valor, 0);
+  const liquido = totalSaques - totalCompras;
+
+  document.getElementById('f_kpi_saques').textContent = fmtBRL(totalSaques);
+  document.getElementById('f_kpi_compras').textContent = fmtBRL(totalCompras);
+  
+  const liqEl = document.getElementById('f_kpi_liquido');
+  liqEl.textContent = (liquido >= 0 ? '+' : '') + fmtBRL(liquido);
+  liqEl.style.color = rc(liquido);
+
+  // Resumo por Mês
+  const porMes = {};
+  FLUXO.forEach(f => {
+    const mes = f.data.slice(0, 7); // YYYY-MM
+    if (!porMes[mes]) porMes[mes] = { compras: 0, saques: 0 };
+    if (f.tipo === 'compra') porMes[mes].compras += f.valor;
+    if (f.tipo === 'saque') porMes[mes].saques += f.valor;
+  });
+
+  const mesesSorted = Object.entries(porMes).sort((a, b) => b[0].localeCompare(a[0]));
+  const resumoMesEl = document.getElementById('f_resumo_mes');
+  
+  if (!mesesSorted.length) {
+    resumoMesEl.innerHTML = '<div class="tbl-empty">Nenhum lançamento para resumir.</div>';
+  } else {
+    resumoMesEl.innerHTML = `
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Mês / Período</th>
+            <th>Compras de Mesa (Gastos)</th>
+            <th>Lucro Sacado (Receitas)</th>
+            <th>Balanço Mensal</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${mesesSorted.map(([mes, val]) => {
+            const bal = val.saques - val.compras;
+            return `
+              <tr>
+                <td class="em">${fmtMonth(mes)}</td>
+                <td style="color:var(--red); font-weight:600">${fmtBRL(val.compras)}</td>
+                <td style="color:var(--green); font-weight:600">${fmtBRL(val.saques)}</td>
+                <td style="color:${rc(bal)}; font-weight:700">${bal >= 0 ? '+' : ''}${fmtBRL(bal)}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // Extrato Detalhado
+  const extratoEl = document.getElementById('f_extrato_content');
+  if (!FLUXO.length) {
+    extratoEl.innerHTML = '<div class="tbl-empty">Nenhuma transação financeira registrada.</div>';
+  } else {
+    extratoEl.innerHTML = `
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Tipo</th>
+            <th>Conta Relacionada</th>
+            <th>Descrição</th>
+            <th>Valor</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${FLUXO.map(f => {
+            const isSaque = f.tipo === 'saque';
+            const badgeClass = isSaque ? 'badge-ok' : 'badge-bad';
+            const badgeLabel = isSaque ? 'Lucro Sacado' : 'Compra de Mesa';
+            const valorCor = isSaque ? 'var(--green)' : 'var(--red)';
+            const valorSinal = isSaque ? '+' : '-';
+            
+            return `
+              <tr>
+                <td>${fmtDate(f.data)}</td>
+                <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
+                <td class="em">${f.conta_nome || '—'}</td>
+                <td>${f.descricao}</td>
+                <td style="color:${valorCor}; font-weight:700">${valorSinal}${fmtBRL(f.valor)}</td>
+                <td>
+                  <button onclick="abrirModalFluxoId(${f.id})" style="background:none;border:none;color:var(--text3);cursor:pointer;margin-right:8px">✏️</button>
+                  <button onclick="deletarFluxo(${f.id})" style="background:none;border:none;color:var(--text3);cursor:pointer">✕</button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+}
+
+// ── CONSOLIDADO GERAL LOGIC ───────────────────────────────────────────
+function setCgTableView(view, btn) {
+  cgTableView = view;
+  document.querySelectorAll('#cg_table_tabs .tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('cg_table_diario').style.display = view === 'diario' ? 'block' : 'none';
+  document.getElementById('cg_table_todas').style.display = view === 'todas' ? 'block' : 'none';
+}
+
+function abrirModalOpGlobal() {
+  if (!CONTAS.length) { alert('Cadastre ao menos uma conta antes de lançar operações.'); return; }
+  const sel = document.getElementById('mo_conta_select');
+  sel.innerHTML = CONTAS.map(c => `<option value="${c.id}">${c.nome} (${c.corretora || 'Mesa'})</option>`).join('');
+  document.getElementById('mo_conta_wrapper').style.display = 'block';
+  currentContaId = parseInt(sel.value);
+  abrirModalOp();
+}
+
+function onMoContaSelectChange() {
+  const sel = document.getElementById('mo_conta_select');
+  if (sel && sel.value) currentContaId = parseInt(sel.value);
+}
+
+async function renderContasConsolidado() {
+  ALL_OPS = await api('/api/operacoes');
+
+  const capInicialTotal = CONTAS.reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
+
+  const porDia = {};
+  ALL_OPS.forEach(o => {
+    const d = o.dt_operacao;
+    if (!d) return;
+    if (!porDia[d]) {
+      porDia[d] = {
+        dt: d,
+        bruto: 0,
+        comissao: 0,
+        liquido: 0,
+        opsCount: 0,
+        wins: 0,
+        contasSet: new Set()
+      };
+    }
+    const liqVal = liq(o);
+    porDia[d].bruto += (parseFloat(o.resultado) || 0);
+    porDia[d].comissao += Math.abs(parseFloat(o.comissao) || 0);
+    porDia[d].liquido += liqVal;
+    porDia[d].opsCount += 1;
+    if (liqVal > 0) porDia[d].wins += 1;
+    if (o.conta_nome) porDia[d].contasSet.add(o.conta_nome);
+  });
+
+  const diasSorted = Object.keys(porDia).sort();
+  const diasList = diasSorted.map(d => porDia[d]);
+
+  const totalOps = ALL_OPS.length;
+  const winsTotal = ALL_OPS.filter(o => liq(o) > 0).length;
+  const winRateGlobal = totalOps > 0 ? (winsTotal / totalOps) * 100 : 0;
+  const lucroTotal = ALL_OPS.reduce((s, o) => s + liq(o), 0);
+  const capitalAtual = capInicialTotal + lucroTotal;
+  const pctTotal = capInicialTotal > 0 ? (lucroTotal / capInicialTotal) * 100 : 0;
+
+  const diasPositivos = diasList.filter(d => d.liquido > 0).length;
+  const diasNegativos = diasList.filter(d => d.liquido < 0).length;
+  const melhorDiaVal = diasList.length ? Math.max(...diasList.map(d => d.liquido)) : 0;
+  const piorDiaVal = diasList.length ? Math.min(...diasList.map(d => d.liquido)) : 0;
+
+  const periodoText = diasSorted.length
+    ? `${fmtDate(diasSorted[0])} — ${fmtDate(diasSorted[diasSorted.length - 1])}`
+    : 'Nenhum lançamento registrado';
+  document.getElementById('cg_periodo_lbl').textContent = `Período: ${periodoText}`;
+
+  const ltEl = document.getElementById('cg_lucro_total');
+  ltEl.textContent = (lucroTotal >= 0 ? '+' : '') + fmtBRL(lucroTotal);
+  ltEl.style.color = rc(lucroTotal);
+
+  const lpEl = document.getElementById('cg_lucro_pct');
+  lpEl.textContent = (pctTotal >= 0 ? '+' : '') + pct(pctTotal) + ' total';
+  lpEl.style.color = rc(pctTotal);
+
+  document.getElementById('cg_capital_atual').textContent = fmtBRL(capitalAtual);
+  document.getElementById('cg_capital_inicial').textContent = `inicial ${fmtBRL(capInicialTotal)}`;
+
+  document.getElementById('cg_acerto_medio').textContent = pct(winRateGlobal);
+  document.getElementById('cg_acerto_frac').textContent = `${winsTotal}/${totalOps} ops`;
+
+  document.getElementById('cg_dias_pos').textContent = `${diasPositivos} dias`;
+  document.getElementById('cg_dias_neg').textContent = `${diasNegativos} negativos`;
+
+  document.getElementById('cg_melhor_dia').textContent = (melhorDiaVal >= 0 ? '+' : '') + fmtBRL(melhorDiaVal);
+  document.getElementById('cg_pior_dia').textContent = (piorDiaVal >= 0 ? '' : '') + fmtBRL(piorDiaVal);
+
+  document.getElementById('cg_bar_acerto_lbl').textContent = pct(winRateGlobal);
+  document.getElementById('cg_bar_acerto_fill').style.width = `${Math.min(100, Math.max(0, winRateGlobal))}%`;
+  document.getElementById('cg_bar_acerto_fill').style.background = winRateGlobal >= 50 ? 'var(--green)' : 'var(--red)';
+
+  let runningBal = capInicialTotal;
+  const equityPoints = [{ label: 'Início', val: capInicialTotal }];
+  diasList.forEach(d => {
+    runningBal += d.liquido;
+    equityPoints.push({ label: fmtDate(d.dt).slice(0, 5), val: runningBal });
+  });
+
+  setTimeout(() => drawEquityPoints('cg_equity_canvas', equityPoints), 50);
+
+  const dayBarsEl = document.getElementById('cg_day_bars_consolidado');
+  if (!diasList.length) {
+    dayBarsEl.innerHTML = '<div class="tbl-empty">Nenhum lançamento no período.</div>';
+  } else {
+    const maxVal = Math.max(...diasList.map(d => Math.abs(d.liquido)), 1);
+    dayBarsEl.innerHTML = diasList.map(d => {
+      const h = Math.max(6, Math.round((Math.abs(d.liquido) / maxVal) * 85));
+      const pos = d.liquido >= 0;
+      const c = pos ? 'var(--green)' : 'var(--red)';
+      return `
+        <div class="month-col">
+          <div class="mbar-val" style="color:${c};font-size:10px;font-weight:700;margin-bottom:3px">${pos ? '+' : ''}${fmt(d.liquido, 0)}</div>
+          <div class="mbar" style="height:${h}px;background:${c};border-radius:4px"></div>
+          <div class="mbar-label" style="font-size:10px;color:var(--text3);margin-top:4px;white-space:nowrap">${fmtDate(d.dt).slice(0, 5)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const contasBarsEl = document.getElementById('cg_contas_bars');
+  if (!CONTAS.length) {
+    contasBarsEl.innerHTML = '<div class="tbl-empty">Nenhuma conta cadastrada.</div>';
+  } else {
+    const contasData = CONTAS.map(c => {
+      const cOps = ALL_OPS.filter(o => o.conta_id === c.id);
+      const cLucro = cOps.reduce((s, o) => s + liq(o), 0);
+      const cWins = cOps.filter(o => liq(o) > 0).length;
+      const cWr = cOps.length ? (cWins / cOps.length) * 100 : 0;
+      return { conta: c, opsCount: cOps.length, lucro: cLucro, winRate: cWr };
+    });
+
+    contasBarsEl.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${contasData.map(cd => {
+          const capIni = parseFloat(cd.conta.valor) || 1;
+          const retPct = (cd.lucro / capIni) * 100;
+          const pos = cd.lucro >= 0;
+          const barW = Math.min(100, Math.max(5, Math.abs(retPct) * 5));
+          return `
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span style="font-weight:600">${cd.conta.nome} <span style="color:var(--text3);font-weight:400">(${cd.conta.corretora || 'Mesa'})</span></span>
+                <span style="font-weight:700;color:${rc(cd.lucro)}">${pos ? '+' : ''}${fmtBRL(cd.lucro)} (${pos ? '+' : ''}${fmt(retPct, 1)}%)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px">
+                <div style="flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden">
+                  <div style="height:100%;width:${barW}%;background:${rc(cd.lucro)};border-radius:3px"></div>
+                </div>
+                <div style="font-size:11px;color:var(--text3);min-width:110px;text-align:right">
+                  Acerto: <strong>${fmt(cd.winRate, 1)}%</strong> (${cd.opsCount} ops)
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  const benchEl = document.getElementById('cg_benchmarks');
+  const mediaPorDia = diasList.length ? (lucroTotal / diasList.length) : 0;
+  const pctDiasPos = diasList.length ? (diasPositivos / diasList.length) * 100 : 0;
+
+  benchEl.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:14px;padding-top:4px">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px">
+          <span>Acerto médio global</span>
+          <strong style="color:var(--text)">${fmt(winRateGlobal, 1)}%</strong>
+        </div>
+        <div style="height:6px;background:var(--bg3);border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${winRateGlobal}%;background:var(--green);border-radius:3px"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px">
+          <span>Dias no positivo (%)</span>
+          <strong style="color:var(--green)">${fmt(pctDiasPos, 1)}%</strong>
+        </div>
+        <div style="height:6px;background:var(--bg3);border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${pctDiasPos}%;background:var(--blue);border-radius:3px"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px">
+          <span>Retorno médio por dia trabalhado</span>
+          <strong style="color:${rc(mediaPorDia)}">${mediaPorDia >= 0 ? '+' : ''}${fmtBRL(mediaPorDia)}</strong>
+        </div>
+        <div style="height:6px;background:var(--bg3);border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${Math.min(100, Math.max(10, Math.abs(mediaPorDia / 10)))}%;background:${rc(mediaPorDia)};border-radius:3px"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const tableDiarioEl = document.getElementById('cg_table_diario');
+  const diasSortedDesc = [...diasList].reverse();
+  if (!diasSortedDesc.length) {
+    tableDiarioEl.innerHTML = '<div class="tbl-empty">Nenhum lançamento diário registrado.</div>';
+  } else {
+    tableDiarioEl.innerHTML = `
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>PnL Bruto Total</th>
+            <th>Comissões</th>
+            <th>PnL Líquido do Dia</th>
+            <th>Qtd. Ops</th>
+            <th>Taxa de Acerto</th>
+            <th>Contas com Operações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${diasSortedDesc.map(d => {
+            const wr = d.opsCount > 0 ? (d.wins / d.opsCount) * 100 : 0;
+            const pos = d.liquido >= 0;
+            const contasBadges = Array.from(d.contasSet).map(cName => `<span class="badge badge-ok" style="margin-right:4px">${cName}</span>`).join('');
+            return `
+              <tr>
+                <td class="em">${fmtDate(d.dt)}</td>
+                <td style="color:${rc(d.bruto)}">${d.bruto >= 0 ? '+' : ''}${fmtBRL(d.bruto)}</td>
+                <td style="color:var(--text3)">${fmtBRL(d.comissao)}</td>
+                <td style="color:${rc(d.liquido)};font-weight:700">${pos ? '+' : ''}${fmtBRL(d.liquido)}</td>
+                <td>${d.opsCount}</td>
+                <td><strong>${fmt(wr, 1)}%</strong> <span style="font-size:11px;color:var(--text3)">(${d.wins}/${d.opsCount})</span></td>
+                <td>${contasBadges || '—'}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  const tableTodasEl = document.getElementById('cg_table_todas');
+  const allOpsDesc = [...ALL_OPS].reverse();
+  if (!allOpsDesc.length) {
+    tableTodasEl.innerHTML = '<div class="tbl-empty">Nenhuma operação individual registrada.</div>';
+  } else {
+    tableTodasEl.innerHTML = `
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Data / Hora</th>
+            <th>Conta</th>
+            <th>Paridade</th>
+            <th>Tipo</th>
+            <th>Timeframe</th>
+            <th>Setup</th>
+            <th>PnL Bruto</th>
+            <th>Comissão</th>
+            <th>PnL Líquido</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${allOpsDesc.map(o => {
+            const l = liq(o);
+            const pos = l >= 0;
+            return `
+              <tr>
+                <td>${fmtDate(o.dt_operacao)} ${o.horario ? '<span style="color:var(--text3);font-size:11px">'+o.horario+'</span>' : ''}</td>
+                <td class="em">${o.conta_nome || '—'}</td>
+                <td><strong>${o.paridade}</strong></td>
+                <td><span class="badge ${o.direcao==='Compra'?'badge-ok':'badge-bad'}">${o.direcao}</span></td>
+                <td>${o.timeframe || '—'}</td>
+                <td>${o.setup || '—'}</td>
+                <td style="color:${rc(o.resultado)}">${o.resultado >= 0 ? '+' : ''}${fmtBRL(o.resultado)}</td>
+                <td style="color:var(--text3)">${fmtBRL(o.comissao||0)}</td>
+                <td style="color:${rc(l)};font-weight:700">${pos ? '+' : ''}${fmtBRL(l)}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+}
+</script>
+</body>
+</html>
