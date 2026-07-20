@@ -77,6 +77,8 @@ def init_db():
             criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
         db.commit()
 
+init_db()
+
 # ── BACKTEST ──────────────────────────────────────────────────────────
 @app.route("/")
 def index(): return render_template("index.html")
