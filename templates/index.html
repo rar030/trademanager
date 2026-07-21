@@ -1331,25 +1331,32 @@ function renderOpsStats(elId,conta,ops){
 }
 
 // ── OPERAÇÕES CRUD ────────────────────────────────────────────────────
-function abrirModalOp(op){
-  const conta=CONTAS.find(c=>c.id===currentContaId);
-  document.getElementById('modal_op_title').textContent=op?'Editar operação':'Lançar operação';
-  document.getElementById('mo_edit_id').value=op?op.id:'';
-  document.getElementById('mo_data').value=op?op.dt_operacao:today();
-  document.getElementById('mo_hora').value=op?(op.horario||''):'';
-  document.getElementById('mo_par').value=op?op.paridade:'XAUUSD';
-  document.getElementById('mo_dir').value=op?op.direcao:'Compra';
-  document.getElementById('mo_tf').value=op?(op.timeframe||''):'';
-  document.getElementById('mo_setup').value=op?(op.setup||''):'';
-  document.getElementById('mo_resultado').value=op?op.resultado:'';
-  document.getElementById('mo_comissao').value=op?(op.comissao||0):(conta?conta.comissao_padrao:0)||'';
-  document.getElementById('mo_ticket').value=op?(op.ticket||''):'';
-  document.getElementById('mo_lots').value=op?(op.lots||''):'';
-  document.getElementById('mo_sl').value=op?(op.sl||''):'';
-  document.getElementById('mo_tp').value=op?(op.tp||''):'';
-  document.getElementById('mo_duracao').value=op?(op.duracao||''):'';
-  document.getElementById('mo_obs').value=op?(op.obs||''):'';
-  document.getElementById('mo_liquido_preview').style.display='none';
+function abrirModalOp(op, isGlobal = false){
+  if (op && typeof op === 'object' && op.preventDefault) op = null;
+  const conta = CONTAS.find(c => c.id == currentContaId);
+  
+  const wrapper = document.getElementById('mo_conta_wrapper');
+  if (wrapper) {
+    wrapper.style.display = isGlobal ? 'block' : 'none';
+  }
+
+  document.getElementById('modal_op_title').textContent = op ? 'Editar operação' : 'Lançar operação';
+  document.getElementById('mo_edit_id').value = op ? op.id : '';
+  document.getElementById('mo_data').value = op ? op.dt_operacao : today();
+  document.getElementById('mo_hora').value = op ? (op.horario || '') : '';
+  document.getElementById('mo_par').value = op ? op.paridade : 'XAUUSD';
+  document.getElementById('mo_dir').value = op ? op.direcao : 'Compra';
+  document.getElementById('mo_tf').value = op ? (op.timeframe || '') : '';
+  document.getElementById('mo_setup').value = op ? (op.setup || '') : '';
+  document.getElementById('mo_resultado').value = op ? op.resultado : '';
+  document.getElementById('mo_comissao').value = op ? (op.comissao || 0) : (conta ? (conta.comissao_padrao || 0) : 0);
+  document.getElementById('mo_ticket').value = op ? (op.ticket || '') : '';
+  document.getElementById('mo_lots').value = op ? (op.lots || '') : '';
+  document.getElementById('mo_sl').value = op ? (op.sl || '') : '';
+  document.getElementById('mo_tp').value = op ? (op.tp || '') : '';
+  document.getElementById('mo_duracao').value = op ? (op.duracao || '') : '';
+  document.getElementById('mo_obs').value = op ? (op.obs || '') : '';
+  document.getElementById('mo_liquido_preview').style.display = 'none';
 
   const st = document.getElementById('mo_saving_status');
   if(st) st.style.display = 'none';
@@ -1361,6 +1368,7 @@ function abrirModalOp(op){
   calcLiquido();
   abrirModal('modal_op');
 }
+
 function editarOp(id){const o=(OPS[currentContaId]||[]).find(x=>x.id===id);if(o)abrirModalOp(o);}
 
 async function salvarOp(){
@@ -1930,13 +1938,13 @@ function setCgTableView(view, btn) {
 }
 
 function abrirModalOpGlobal() {
-  if (!CONTAS.length) { alert('Cadastre ao menos uma conta antes de lançar operações.'); return; }
+  if (!CONTAS || !CONTAS.length) { alert('Cadastre ao menos uma conta antes de lançar operações.'); return; }
   const sel = document.getElementById('mo_conta_select');
   sel.innerHTML = CONTAS.map(c => `<option value="${c.id}">${c.nome} (${c.corretora || 'Mesa'})</option>`).join('');
-  document.getElementById('mo_conta_wrapper').style.display = 'block';
-  currentContaId = parseInt(sel.value);
-  abrirModalOp();
+  if (sel.value) currentContaId = parseInt(sel.value);
+  abrirModalOp(null, true);
 }
+
 
 function onMoContaSelectChange() {
   const sel = document.getElementById('mo_conta_select');
