@@ -116,23 +116,15 @@ class DBWrapper:
 def get_raw_connection():
     db_url = os.environ.get("DATABASE_URL")
     if db_url:
-        try:
-            db_url = db_url.strip()
-            if db_url.startswith("postgres://"):
-                db_url = db_url.replace("postgres://", "postgresql://", 1)
-            import psycopg2
-            conn = psycopg2.connect(db_url)
-            return True, conn
-        except Exception as e:
-            print(f"⚠️ Erro ao conectar no PostgreSQL: {e}")
-            conn = sqlite3.connect(DB_PATH)
-            conn.row_factory = sqlite3.Row
-            return False, conn
+        if db_url.startswith("postgres://"):
+            db_url = db_url.replace("postgres://", "postgresql://", 1)
+        import psycopg2
+        conn = psycopg2.connect(db_url)
+        return True, conn
     else:
         conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
         return False, conn
-
 
 def get_db():
     db = getattr(g, "_database", None)
@@ -242,18 +234,9 @@ def init_db():
 init_db()
 
 
-# ── BACKTEST & STATUS ──────────────────────────────────────────────────
+# ── BACKTEST ──────────────────────────────────────────────────────────
 @app.route("/")
 def index(): return render_template("index.html")
-
-@app.route("/api/db_status")
-def db_status():
-    is_pg = get_db().is_pg
-    return jsonify({
-        "is_pg": is_pg,
-        "type": "PostgreSQL (Nuvem - Permanente)" if is_pg else "SQLite (Local/Efêmero)"
-    })
-
 
 @app.route("/api/backtests", methods=["GET"])
 def bt_listar():
@@ -357,59 +340,46 @@ def ops_listar(cid):
 
 @app.route("/api/contas/<int:cid>/operacoes", methods=["POST"])
 def ops_criar(cid):
-    try:
-        d = request.get_json(); db = get_db()
-        cur = db.execute("""INSERT INTO operacoes
-            (conta_id,dt_operacao,horario,paridade,direcao,timeframe,setup,
-             resultado,comissao,ticket,sl,tp,open_price,close_price,lots,duracao,gain_pct,obs)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
-            cid, d["dt_operacao"], d.get("horario",""),
-            d["paridade"], d["direcao"], d.get("timeframe",""), d.get("setup",""),
-            float(d["resultado"]), float(d.get("comissao") or 0),
-            d.get("ticket",""),
-            float(d["sl"]) if d.get("sl") else None,
-            float(d["tp"]) if d.get("tp") else None,
-            float(d["open_price"]) if d.get("open_price") else None,
-            float(d["close_price"]) if d.get("close_price") else None,
-            float(d["lots"]) if d.get("lots") else None,
-            d.get("duracao",""), 
-            float(d["gain_pct"]) if d.get("gain_pct") else None,
-            d.get("obs","")))
-        db.commit()
-        last_id = cur.lastrowid
-        row = None
-        if last_id:
-            row = db.execute("SELECT * FROM operacoes WHERE id=?", (last_id,)).fetchone()
-        return jsonify(safe_dict_row(row)), 201
-    except Exception as e:
-        print(f"❌ Erro em ops_criar: {e}")
-        return jsonify({"error": str(e)}), 500
+    d = request.get_json(); db = get_db()
+    cur = db.execute("""INSERT INTO operacoes
+        (conta_id,dt_operacao,horario,paridade,direcao,timeframe,setup,
+         resultado,comissao,ticket,sl,tp,open_price,close_price,lots,duracao,gain_pct,obs)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+        cid, d["dt_operacao"], d.get("horario",""),
+        d["paridade"], d["direcao"], d.get("timeframe",""), d.get("setup",""),
+        float(d["resultado"]), float(d.get("comissao") or 0),
+        d.get("ticket",""),
+        float(d["sl"]) if d.get("sl") else None,
+        float(d["tp"]) if d.get("tp") else None,
+        float(d["open_price"]) if d.get("open_price") else None,
+        float(d["close_price"]) if d.get("close_price") else None,
+        float(d["lots"]) if d.get("lots") else None,
+        d.get("duracao",""), 
+        float(d["gain_pct"]) if d.get("gain_pct") else None,
+        d.get("obs","")))
+    db.commit()
+    return jsonify(dict(db.execute("SELECT * FROM operacoes WHERE id=?", (cur.lastrowid,)).fetchone())), 201
 
 @app.route("/api/operacoes/<int:oid>", methods=["PUT"])
 def ops_atualizar(oid):
-    try:
-        d = request.get_json(); db = get_db()
-        db.execute("""UPDATE operacoes SET dt_operacao=?,horario=?,paridade=?,direcao=?,
-            timeframe=?,setup=?,resultado=?,comissao=?,ticket=?,sl=?,tp=?,
-            open_price=?,close_price=?,lots=?,duracao=?,gain_pct=?,obs=? WHERE id=?""", (
-            d["dt_operacao"], d.get("horario",""),
-            d["paridade"], d["direcao"], d.get("timeframe",""), d.get("setup",""),
-            float(d["resultado"]), float(d.get("comissao") or 0),
-            d.get("ticket",""),
-            float(d["sl"]) if d.get("sl") else None,
-            float(d["tp"]) if d.get("tp") else None,
-            float(d["open_price"]) if d.get("open_price") else None,
-            float(d["close_price"]) if d.get("close_price") else None,
-            float(d["lots"]) if d.get("lots") else None,
-            d.get("duracao",""),
-            float(d["gain_pct"]) if d.get("gain_pct") else None,
-            d.get("obs",""), oid))
-        db.commit()
-        row = db.execute("SELECT * FROM operacoes WHERE id=?", (oid,)).fetchone()
-        return jsonify(safe_dict_row(row))
-    except Exception as e:
-        print(f"❌ Erro em ops_atualizar: {e}")
-        return jsonify({"error": str(e)}), 500
+    d = request.get_json(); db = get_db()
+    db.execute("""UPDATE operacoes SET dt_operacao=?,horario=?,paridade=?,direcao=?,
+        timeframe=?,setup=?,resultado=?,comissao=?,ticket=?,sl=?,tp=?,
+        open_price=?,close_price=?,lots=?,duracao=?,gain_pct=?,obs=? WHERE id=?""", (
+        d["dt_operacao"], d.get("horario",""),
+        d["paridade"], d["direcao"], d.get("timeframe",""), d.get("setup",""),
+        float(d["resultado"]), float(d.get("comissao") or 0),
+        d.get("ticket",""),
+        float(d["sl"]) if d.get("sl") else None,
+        float(d["tp"]) if d.get("tp") else None,
+        float(d["open_price"]) if d.get("open_price") else None,
+        float(d["close_price"]) if d.get("close_price") else None,
+        float(d["lots"]) if d.get("lots") else None,
+        d.get("duracao",""),
+        float(d["gain_pct"]) if d.get("gain_pct") else None,
+        d.get("obs",""), oid))
+    db.commit()
+    return jsonify(dict(db.execute("SELECT * FROM operacoes WHERE id=?", (oid,)).fetchone()))
 
 @app.route("/api/operacoes/<int:oid>", methods=["DELETE"])
 def ops_deletar(oid):
