@@ -751,7 +751,15 @@ canvas{display:block;}
 <script>
 let BT=[], CONTAS=[], OPS={}, ALL_OPS=[], FLUXO=[], currentBT=null, currentContaId=null, btView='geral', opsView='hoje', cgTableView='diario';
 
-async function api(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});return r.json();}
+async function api(url,opts={}){
+  const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});
+  const data=await r.json();
+  if(!r.ok || (data && data.error)){
+    throw new Error((data && data.error) ? data.error : `Erro HTTP ${r.status}`);
+  }
+  return data;
+}
+
 function fmt(n,d=2){return Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function fmtBRL(n){return'$ '+fmt(n);}
 function pct(n,d=1){return fmt(n,d)+'%';}
