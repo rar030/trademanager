@@ -234,9 +234,18 @@ def init_db():
 init_db()
 
 
-# ── BACKTEST ──────────────────────────────────────────────────────────
+# ── BACKTEST & STATUS ──────────────────────────────────────────────────
 @app.route("/")
 def index(): return render_template("index.html")
+
+@app.route("/api/db_status")
+def db_status():
+    is_pg = get_db().is_pg
+    return jsonify({
+        "is_pg": is_pg,
+        "type": "PostgreSQL (Nuvem - Permanente)" if is_pg else "SQLite (Local/Efêmero)"
+    })
+
 
 @app.route("/api/backtests", methods=["GET"])
 def bt_listar():
