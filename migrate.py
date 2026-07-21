@@ -33,6 +33,50 @@ def migrate():
     pg_conn = psycopg2.connect(db_url)
     pg_cur = pg_conn.cursor()
 
+    print("🔨 Criando tabelas no PostgreSQL se não existirem...")
+    pg_cur.execute("""CREATE TABLE IF NOT EXISTS backtests (
+        id SERIAL PRIMARY KEY,
+        par TEXT NOT NULL, tf TEXT NOT NULL,
+        lote TEXT NOT NULL DEFAULT 'Dinâmico',
+        saldo_ini REAL NOT NULL, saldo_fin REAL NOT NULL,
+        total_ops INTEGER NOT NULL, total_acertos INTEGER NOT NULL DEFAULT 0,
+        taxa_acerto REAL NOT NULL, risco REAL NOT NULL,
+        rr_medio REAL, dd_max REAL,
+        dt_ini TEXT, dt_fin TEXT, obs TEXT,
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+    pg_cur.execute("""CREATE TABLE IF NOT EXISTS contas (
+        id SERIAL PRIMARY KEY,
+        nome TEXT NOT NULL, corretora TEXT,
+        valor REAL NOT NULL, dd_diario REAL NOT NULL,
+        dd_total REAL NOT NULL, meta_lucro REAL NOT NULL,
+        comissao_padrao REAL NOT NULL DEFAULT 0,
+        dt_inicio TEXT, ativa INTEGER NOT NULL DEFAULT 1,
+        obs TEXT, criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+    pg_cur.execute("""CREATE TABLE IF NOT EXISTS operacoes (
+        id SERIAL PRIMARY KEY,
+        conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+        dt_operacao TEXT NOT NULL, horario TEXT,
+        paridade TEXT NOT NULL, direcao TEXT NOT NULL,
+        timeframe TEXT, setup TEXT,
+        resultado REAL NOT NULL,
+        comissao REAL NOT NULL DEFAULT 0,
+        ticket TEXT, sl REAL, tp REAL,
+        open_price REAL, close_price REAL,
+        lots REAL, duracao TEXT, gain_pct REAL,
+        obs TEXT, criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+    pg_cur.execute("""CREATE TABLE IF NOT EXISTS fluxo_caixa (
+        id SERIAL PRIMARY KEY,
+        tipo TEXT NOT NULL,
+        conta_id INTEGER REFERENCES contas(id) ON DELETE SET NULL,
+        descricao TEXT NOT NULL,
+        valor REAL NOT NULL,
+        data TEXT NOT NULL,
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+    pg_conn.commit()
+
     tables = ["backtests", "contas", "operacoes", "fluxo_caixa"]
 
     for table in tables:
