@@ -234,6 +234,15 @@ def init_db():
 init_db()
 
 
+@app.route("/api/db_status", methods=["GET"])
+def db_status():
+    db = get_db()
+    return jsonify({
+        "is_pg": db.is_pg,
+        "type": "PostgreSQL (Nuvem)" if db.is_pg else "SQLite (Efêmero)"
+    })
+
+
 # ── BACKTEST ──────────────────────────────────────────────────────────
 @app.route("/")
 def index(): return render_template("index.html")

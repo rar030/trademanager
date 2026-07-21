@@ -174,9 +174,10 @@ canvas{display:block;}
     <div id="conta_sidebar_list"><div style="font-size:11px;color:var(--text3);padding:4px 0">Nenhuma conta ainda</div></div>
   </div>
   <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:10px;border-top:1px solid var(--border);">
-    💾 backtest.db: v1.00.00.10
+    <div id="db_info_label" style="font-weight:600;margin-bottom:4px;">💾 backtest.db: v1.00.00.10</div>
     <button class="btn-logout" onclick="location.href='/logout'"><span class="nicon">🚪</span>Sair da Conta</button>
   </div>
+
 
 </aside>
 
@@ -826,7 +827,21 @@ async function loadAll(){
   CONTAS=await api('/api/contas');
   FLUXO=await api('/api/fluxo_caixa');
   renderContaSidebar();
+  try {
+    const st = await api('/api/db_status');
+    const lbl = document.getElementById('db_info_label');
+    if (lbl && st) {
+      if (st.is_pg) {
+        lbl.innerHTML = `🟢 PostgreSQL (Nuvem) · v1.00.00.10`;
+        lbl.style.color = 'var(--green)';
+      } else {
+        lbl.innerHTML = `⚠️ SQLite (Efêmero) · v1.00.00.10`;
+        lbl.style.color = 'var(--text3)';
+      }
+    }
+  } catch(e) {}
 }
+
 async function loadOps(id){OPS[id]=await api(`/api/contas/${id}/operacoes`);}
 
 // ── BACKTEST FORM ─────────────────────────────────────────────────────
