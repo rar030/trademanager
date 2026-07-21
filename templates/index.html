@@ -1361,6 +1361,20 @@ async function salvarOp(){
   const res=parseFloat(document.getElementById('mo_resultado').value);
   if(!data||!par||isNaN(res)){alert('Preencha data, paridade e resultado.');return;}
 
+  const selectEl = document.getElementById('mo_conta_select');
+  let targetContaId = currentContaId;
+  if (document.getElementById('mo_conta_wrapper') && document.getElementById('mo_conta_wrapper').style.display !== 'none' && selectEl && selectEl.value) {
+    targetContaId = parseInt(selectEl.value);
+  }
+  if (!targetContaId || isNaN(targetContaId)) {
+    if (CONTAS && CONTAS.length) {
+      targetContaId = CONTAS[0].id;
+    } else {
+      alert('Nenhuma conta encontrada. Cadastre uma conta de mesa antes de lançar.');
+      return;
+    }
+  }
+
   const bSalvar = document.getElementById('btn_salvar_op');
   const bCanc = document.getElementById('btn_cancelar_op');
   const st = document.getElementById('mo_saving_status');
@@ -1381,9 +1395,6 @@ async function salvarOp(){
       duracao:document.getElementById('mo_duracao').value,
       obs:document.getElementById('mo_obs').value};
     const eid=document.getElementById('mo_edit_id').value;
-    const targetContaId = (document.getElementById('mo_conta_wrapper') && document.getElementById('mo_conta_wrapper').style.display !== 'none' && document.getElementById('mo_conta_select').value)
-      ? parseInt(document.getElementById('mo_conta_select').value)
-      : currentContaId;
 
     if(eid){
       await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});
@@ -1409,6 +1420,7 @@ async function salvarOp(){
     if(st){ st.style.display = 'none'; }
   }
 }
+
 
 
 async function deletarOp(id){
