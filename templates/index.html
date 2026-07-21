@@ -1342,15 +1342,42 @@ async function salvarOp(){
     duracao:document.getElementById('mo_duracao').value,
     obs:document.getElementById('mo_obs').value};
   const eid=document.getElementById('mo_edit_id').value;
-  if(eid){await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});toast('Operação atualizada ✓');}
-  else{await api(`/api/contas/${currentContaId}/operacoes`,{method:'POST',body:JSON.stringify(p)});toast('Operação lançada ✓');}
-  await loadOps(currentContaId);fecharModal('modal_op');renderContaDash();
+  const targetContaId = (document.getElementById('mo_conta_wrapper') && document.getElementById('mo_conta_wrapper').style.display !== 'none' && document.getElementById('mo_conta_select').value)
+    ? parseInt(document.getElementById('mo_conta_select').value)
+    : currentContaId;
+
+  if(eid){
+    await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});
+    toast('Operação atualizada ✓');
+  } else {
+    await api(`/api/contas/${targetContaId}/operacoes`,{method:'POST',body:JSON.stringify(p)});
+    toast('Operação lançada ✓');
+  }
+
+  if(targetContaId){ await loadOps(targetContaId); }
+  fecharModal('modal_op');
+
+  const pConta = document.getElementById('page_conta_dash');
+  if(pConta && pConta.classList.contains('show')){ renderContaDash(); }
+
+  const pConsol = document.getElementById('page_contas_consolidado');
+  if(pConsol && pConsol.classList.contains('show')){ await renderContasConsolidado(); }
 }
+
 async function deletarOp(id){
   if(!confirm('Excluir esta operação?'))return;
   await api(`/api/operacoes/${id}`,{method:'DELETE'});
-  await loadOps(currentContaId);renderContaDash();toast('Operação excluída');
+  if(currentContaId){ await loadOps(currentContaId); }
+
+  const pConta = document.getElementById('page_conta_dash');
+  if(pConta && pConta.classList.contains('show')){ renderContaDash(); }
+
+  const pConsol = document.getElementById('page_contas_consolidado');
+  if(pConsol && pConsol.classList.contains('show')){ await renderContasConsolidado(); }
+
+  toast('Operação excluída');
 }
+
 
 // ── CANVAS ────────────────────────────────────────────────────────────
 function drawLinePath(ctx,pts,W,H){
