@@ -391,7 +391,15 @@ canvas{display:block;}
     <div class="card">
       <div class="card-title">Benchmarks Gerais</div>
       <div id="cg_benchmarks"></div>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <div class="card-title" style="font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+          <span>Desempenho por Paridade & Timeframe</span>
+          <span style="font-size:11px;color:var(--text3);font-weight:400" id="cg_par_tf_count"></span>
+        </div>
+        <div id="cg_paridade_tf_bars"></div>
+      </div>
     </div>
+
   </div>
 
   <!-- Tabela de Lançamentos Diários Consolidados -->
@@ -2065,10 +2073,65 @@ async function renderContasConsolidado() {
           <div style="height:100%;width:${Math.min(100, Math.max(10, Math.abs(mediaPorDia / 10)))}%;background:${rc(mediaPorDia)};border-radius:3px"></div>
         </div>
       </div>
-    </div>
   `;
 
+  // Agrupamento por Paridade e Timeframe
+  const parTfMap = {};
+  ALL_OPS.forEach(o => {
+    const par = (o.paridade || 'Geral').toUpperCase().trim();
+    const tf = (o.timeframe || 'H1').toUpperCase().trim();
+    const key = `${par} (${tf})`;
+    if (!parTfMap[key]) {
+      parTfMap[key] = { key, par, tf, total: 0, wins: 0, losses: 0, lucro: 0 };
+    }
+    parTfMap[key].total += 1;
+    const l = liq(o);
+    if (l > 0) parTfMap[key].wins += 1;
+    else if (l < 0) parTfMap[key].losses += 1;
+    parTfMap[key].lucro += l;
+  });
+
+  const parTfList = Object.values(parTfMap).sort((a, b) => b.total - a.total);
+  const parTfEl = document.getElementById('cg_paridade_tf_bars');
+  const countEl = document.getElementById('cg_par_tf_count');
+
+  if (countEl) countEl.textContent = `${parTfList.length} combinação(ões)`;
+
+  if (!parTfList.length) {
+    if (parTfEl) parTfEl.innerHTML = '<div class="tbl-empty" style="padding:10px 0;font-size:12px">Nenhuma operação para analisar.</div>';
+  } else if (parTfEl) {
+    parTfEl.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${parTfList.map(pt => {
+          const winPct = pt.total > 0 ? (pt.wins / pt.total) * 100 : 0;
+          const lossPct = pt.total > 0 ? (pt.losses / pt.total) * 100 : 0;
+          return `
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:5px">
+                <span style="font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px">
+                  <span style="display:inline-block;padding:2px 6px;background:var(--bg3);border-radius:4px;font-size:10px;color:var(--gold);font-weight:700">${pt.tf}</span>
+                  ${pt.par}
+                </span>
+                <div style="font-size:11px">
+                  <span style="color:var(--green);font-weight:700">${fmt(winPct, 1)}% Acerto</span>
+                  <span style="color:var(--text3);margin:0 4px">•</span>
+                  <span style="color:var(--red);font-weight:700">${fmt(lossPct, 1)}% Erro</span>
+                  <span style="color:var(--text3);font-size:10px;margin-left:6px">(${pt.total} ops)</span>
+                </div>
+              </div>
+              <div style="height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;display:flex" title="${pt.par} (${pt.tf}): ${pt.wins} Vitória(s) e ${pt.losses} Derrota(s)">
+                <div style="height:100%;width:${winPct}%;background:var(--green);transition:width 0.4s"></div>
+                <div style="height:100%;width:${lossPct}%;background:var(--red);transition:width 0.4s"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
   const tableDiarioEl = document.getElementById('cg_table_diario');
+
   const diasSortedDesc = [...diasList].reverse();
   if (!diasSortedDesc.length) {
     tableDiarioEl.innerHTML = '<div class="tbl-empty">Nenhum lançamento diário registrado.</div>';
