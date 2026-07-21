@@ -50,20 +50,142 @@ def logout():
     session.clear()
     return redirect(url_for("login"))
 
+class DBResult:
+    def __init__(self, is_pg, cur, last_id=None):
+        self.is_pg = is_pg
+        self.cur = cur
+        self._last_id = last_id
+
+    @property
+    def lastrowid(self):
+        return self._last_id
+
+    def fetchall(self):
+        if self.is_pg:
+            try:
+                return [dict(row) for row in self.cur.fetchall()]
+            except Exception:
+                return []
+        rows = self.cur.fetchall()
+        return [dict(r) for r in rows]
+
+    def fetchone(self):
+        if self.is_pg:
+            try:
+                row = self.cur.fetchone()
+                return dict(row) if row else None
+            except Exception:
+                return None
+        row = self.cur.fetchone()
+        return dict(row) if row else None
+
+class DBWrapper:
+    def __init__(self, is_pg, conn):
+        self.is_pg = is_pg
+        self.conn = conn
+
+    def execute(self, query, params=()):
+        if self.is_pg:
+            pg_query = query.replace("?", "%s")
+            is_insert = pg_query.strip().upper().startswith("INSERT")
+            if is_insert and "RETURNING" not in pg_query.upper():
+                pg_query += " RETURNING id"
+            
+            import psycopg2.extras
+            cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur.execute(pg_query, params)
+            last_id = None
+            if is_insert:
+                try:
+                    row = cur.fetchone()
+                    if row and "id" in row:
+                        last_id = row["id"]
+                except Exception:
+                    pass
+            return DBResult(True, cur, last_id)
+        else:
+            cur = self.conn.execute(query, params)
+            return DBResult(False, cur, getattr(cur, "lastrowid", None))
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+def get_raw_connection():
+    db_url = os.environ.get("DATABASE_URL")
+    if db_url:
+        if db_url.startswith("postgres://"):
+            db_url = db_url.replace("postgres://", "postgresql://", 1)
+        import psycopg2
+        conn = psycopg2.connect(db_url)
+        return True, conn
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        return False, conn
+
 def get_db():
     db = getattr(g, "_database", None)
     if db is None:
-        db = g._database = sqlite3.connect(DB_PATH)
-        db.row_factory = sqlite3.Row
+        is_pg, conn = get_raw_connection()
+        db = g._database = DBWrapper(is_pg, conn)
     return db
 
 @app.teardown_appcontext
 def close_db(exc):
     db = getattr(g, "_database", None)
-    if db is not None: db.close()
+    if db is not None:
+        db.close()
 
 def init_db():
-    with sqlite3.connect(DB_PATH) as db:
+    is_pg, conn = get_raw_connection()
+    db = DBWrapper(is_pg, conn)
+    
+    if is_pg:
+        db.execute("""CREATE TABLE IF NOT EXISTS backtests (
+            id SERIAL PRIMARY KEY,
+            par TEXT NOT NULL, tf TEXT NOT NULL,
+            lote TEXT NOT NULL DEFAULT 'Dinâmico',
+            saldo_ini REAL NOT NULL, saldo_fin REAL NOT NULL,
+            total_ops INTEGER NOT NULL, total_acertos INTEGER NOT NULL DEFAULT 0,
+            taxa_acerto REAL NOT NULL, risco REAL NOT NULL,
+            rr_medio REAL, dd_max REAL,
+            dt_ini TEXT, dt_fin TEXT, obs TEXT,
+            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS contas (
+            id SERIAL PRIMARY KEY,
+            nome TEXT NOT NULL, corretora TEXT,
+            valor REAL NOT NULL, dd_diario REAL NOT NULL,
+            dd_total REAL NOT NULL, meta_lucro REAL NOT NULL,
+            comissao_padrao REAL NOT NULL DEFAULT 0,
+            dt_inicio TEXT, ativa INTEGER NOT NULL DEFAULT 1,
+            obs TEXT, criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS operacoes (
+            id SERIAL PRIMARY KEY,
+            conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+            dt_operacao TEXT NOT NULL, horario TEXT,
+            paridade TEXT NOT NULL, direcao TEXT NOT NULL,
+            timeframe TEXT, setup TEXT,
+            resultado REAL NOT NULL,
+            comissao REAL NOT NULL DEFAULT 0,
+            ticket TEXT, sl REAL, tp REAL,
+            open_price REAL, close_price REAL,
+            lots REAL, duracao TEXT, gain_pct REAL,
+            obs TEXT, criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS fluxo_caixa (
+            id SERIAL PRIMARY KEY,
+            tipo TEXT NOT NULL,
+            conta_id INTEGER REFERENCES contas(id) ON DELETE SET NULL,
+            descricao TEXT NOT NULL,
+            valor REAL NOT NULL,
+            data TEXT NOT NULL,
+            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+    else:
         db.execute("""CREATE TABLE IF NOT EXISTS backtests (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             par TEXT NOT NULL, tf TEXT NOT NULL,
@@ -74,8 +196,6 @@ def init_db():
             rr_medio REAL, dd_max REAL,
             dt_ini TEXT, dt_fin TEXT, obs TEXT,
             criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
-        try: db.execute("ALTER TABLE backtests ADD COLUMN total_acertos INTEGER NOT NULL DEFAULT 0")
-        except: pass
 
         db.execute("""CREATE TABLE IF NOT EXISTS contas (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -85,8 +205,6 @@ def init_db():
             comissao_padrao REAL NOT NULL DEFAULT 0,
             dt_inicio TEXT, ativa INTEGER NOT NULL DEFAULT 1,
             obs TEXT, criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
-        try: db.execute("ALTER TABLE contas ADD COLUMN comissao_padrao REAL NOT NULL DEFAULT 0")
-        except: pass
 
         db.execute("""CREATE TABLE IF NOT EXISTS operacoes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -100,12 +218,6 @@ def init_db():
             open_price REAL, close_price REAL,
             lots REAL, duracao TEXT, gain_pct REAL,
             obs TEXT, criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
-        for col, typedef in [
-            ("comissao","REAL NOT NULL DEFAULT 0"),("ticket","TEXT"),
-            ("sl","REAL"),("tp","REAL"),("open_price","REAL"),
-            ("close_price","REAL"),("lots","REAL"),("duracao","TEXT"),("gain_pct","REAL")]:
-            try: db.execute(f"ALTER TABLE operacoes ADD COLUMN {col} {typedef}")
-            except: pass
 
         db.execute("""CREATE TABLE IF NOT EXISTS fluxo_caixa (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,9 +227,12 @@ def init_db():
             valor REAL NOT NULL,
             data TEXT NOT NULL,
             criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
-        db.commit()
+            
+    db.commit()
+    db.close()
 
 init_db()
+
 
 # ── BACKTEST ──────────────────────────────────────────────────────────
 @app.route("/")
