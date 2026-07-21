@@ -116,15 +116,23 @@ class DBWrapper:
 def get_raw_connection():
     db_url = os.environ.get("DATABASE_URL")
     if db_url:
-        if db_url.startswith("postgres://"):
-            db_url = db_url.replace("postgres://", "postgresql://", 1)
-        import psycopg2
-        conn = psycopg2.connect(db_url)
-        return True, conn
+        try:
+            db_url = db_url.strip()
+            if db_url.startswith("postgres://"):
+                db_url = db_url.replace("postgres://", "postgresql://", 1)
+            import psycopg2
+            conn = psycopg2.connect(db_url)
+            return True, conn
+        except Exception as e:
+            print(f"⚠️ Erro ao conectar no PostgreSQL: {e}")
+            conn = sqlite3.connect(DB_PATH)
+            conn.row_factory = sqlite3.Row
+            return False, conn
     else:
         conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
         return False, conn
+
 
 def get_db():
     db = getattr(g, "_database", None)
