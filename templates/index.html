@@ -101,8 +101,9 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-s
 .insight-box strong{color:var(--text);}
 .comissao-info{background:var(--blue-dim);border:1px solid var(--blue);border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;color:var(--blue);margin-top:8px;}
 .toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 18px;font-size:13px;color:var(--text);z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;}
-.toast.show{opacity:1;}
 canvas{display:block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
 .mobile-header{display:none;background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 16px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:900;}
 .mobile-header .logo-mini{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;}
 .mobile-header .logo-mini-icon{width:28px;height:28px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;}
@@ -690,13 +691,19 @@ canvas{display:block;}
       <div class="field"><label>TP</label><input type="number" id="mo_tp" placeholder="0" step="0.01"></div>
       <div class="field"><label>Duração</label><input type="text" id="mo_duracao" placeholder="13m 47s"></div>
     </div>
-    <div class="field" style="margin-bottom:16px"><label>Observação</label><textarea id="mo_obs" placeholder="Notas sobre a operação..."></textarea></div>
-    <div class="btn-row">
-      <button class="btn-primary" onclick="salvarOp()">Salvar operação</button>
-      <button class="btn-secondary" onclick="fecharModal('modal_op')">Cancelar</button>
+    <div class="btn-row" style="display:flex; justify-content:space-between; align-items:center;">
+      <div id="mo_saving_status" style="display:none; align-items:center; gap:8px; font-size:12px; color:var(--gold); font-weight:600;">
+        <span style="display:inline-block; width:14px; height:14px; border:2px solid var(--gold); border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+        Registrando operação...
+      </div>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button class="btn-primary" id="btn_salvar_op" onclick="salvarOp()">Salvar operação</button>
+        <button class="btn-secondary" id="btn_cancelar_op" onclick="fecharModal('modal_op')">Cancelar</button>
+      </div>
     </div>
   </div>
 </div>
+
 
 <!-- MODAL FLUXO DE CAIXA -->
 <div class="modal-overlay" id="modal_fluxo">
@@ -1335,6 +1342,14 @@ function abrirModalOp(op){
   document.getElementById('mo_duracao').value=op?(op.duracao||''):'';
   document.getElementById('mo_obs').value=op?(op.obs||''):'';
   document.getElementById('mo_liquido_preview').style.display='none';
+
+  const st = document.getElementById('mo_saving_status');
+  if(st) st.style.display = 'none';
+  const bSalvar = document.getElementById('btn_salvar_op');
+  if(bSalvar){ bSalvar.disabled = false; bSalvar.style.opacity = '1'; bSalvar.style.cursor = 'pointer'; }
+  const bCanc = document.getElementById('btn_cancelar_op');
+  if(bCanc){ bCanc.disabled = false; bCanc.style.opacity = '1'; }
+
   calcLiquido();
   abrirModal('modal_op');
 }
@@ -1345,38 +1360,56 @@ async function salvarOp(){
   const par=document.getElementById('mo_par').value.trim();
   const res=parseFloat(document.getElementById('mo_resultado').value);
   if(!data||!par||isNaN(res)){alert('Preencha data, paridade e resultado.');return;}
-  const com=parseFloat(document.getElementById('mo_comissao').value)||0;
-  const p={dt_operacao:data,horario:document.getElementById('mo_hora').value,paridade:par,
-    direcao:document.getElementById('mo_dir').value,timeframe:document.getElementById('mo_tf').value,
-    setup:document.getElementById('mo_setup').value,resultado:res,comissao:com,
-    ticket:document.getElementById('mo_ticket').value,
-    lots:parseFloat(document.getElementById('mo_lots').value)||null,
-    sl:parseFloat(document.getElementById('mo_sl').value)||null,
-    tp:parseFloat(document.getElementById('mo_tp').value)||null,
-    duracao:document.getElementById('mo_duracao').value,
-    obs:document.getElementById('mo_obs').value};
-  const eid=document.getElementById('mo_edit_id').value;
-  const targetContaId = (document.getElementById('mo_conta_wrapper') && document.getElementById('mo_conta_wrapper').style.display !== 'none' && document.getElementById('mo_conta_select').value)
-    ? parseInt(document.getElementById('mo_conta_select').value)
-    : currentContaId;
 
-  if(eid){
-    await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});
-    toast('Operação atualizada ✓');
-  } else {
-    await api(`/api/contas/${targetContaId}/operacoes`,{method:'POST',body:JSON.stringify(p)});
-    toast('Operação lançada ✓');
+  const bSalvar = document.getElementById('btn_salvar_op');
+  const bCanc = document.getElementById('btn_cancelar_op');
+  const st = document.getElementById('mo_saving_status');
+
+  if(bSalvar){ bSalvar.disabled = true; bSalvar.style.opacity = '0.5'; bSalvar.style.cursor = 'not-allowed'; }
+  if(bCanc){ bCanc.disabled = true; bCanc.style.opacity = '0.5'; }
+  if(st){ st.style.display = 'flex'; }
+
+  try {
+    const com=parseFloat(document.getElementById('mo_comissao').value)||0;
+    const p={dt_operacao:data,horario:document.getElementById('mo_hora').value,paridade:par,
+      direcao:document.getElementById('mo_dir').value,timeframe:document.getElementById('mo_tf').value,
+      setup:document.getElementById('mo_setup').value,resultado:res,comissao:com,
+      ticket:document.getElementById('mo_ticket').value,
+      lots:parseFloat(document.getElementById('mo_lots').value)||null,
+      sl:parseFloat(document.getElementById('mo_sl').value)||null,
+      tp:parseFloat(document.getElementById('mo_tp').value)||null,
+      duracao:document.getElementById('mo_duracao').value,
+      obs:document.getElementById('mo_obs').value};
+    const eid=document.getElementById('mo_edit_id').value;
+    const targetContaId = (document.getElementById('mo_conta_wrapper') && document.getElementById('mo_conta_wrapper').style.display !== 'none' && document.getElementById('mo_conta_select').value)
+      ? parseInt(document.getElementById('mo_conta_select').value)
+      : currentContaId;
+
+    if(eid){
+      await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});
+      toast('Operação atualizada ✓');
+    } else {
+      await api(`/api/contas/${targetContaId}/operacoes`,{method:'POST',body:JSON.stringify(p)});
+      toast('Operação lançada ✓');
+    }
+
+    if(targetContaId){ await loadOps(targetContaId); }
+    fecharModal('modal_op');
+
+    const pConta = document.getElementById('page_conta_dash');
+    if(pConta && pConta.classList.contains('show')){ renderContaDash(); }
+
+    const pConsol = document.getElementById('page_contas_consolidado');
+    if(pConsol && pConsol.classList.contains('show')){ await renderContasConsolidado(); }
+  } catch(err) {
+    alert('Erro ao salvar operação: ' + (err.message || err));
+  } finally {
+    if(bSalvar){ bSalvar.disabled = false; bSalvar.style.opacity = '1'; bSalvar.style.cursor = 'pointer'; }
+    if(bCanc){ bCanc.disabled = false; bCanc.style.opacity = '1'; }
+    if(st){ st.style.display = 'none'; }
   }
-
-  if(targetContaId){ await loadOps(targetContaId); }
-  fecharModal('modal_op');
-
-  const pConta = document.getElementById('page_conta_dash');
-  if(pConta && pConta.classList.contains('show')){ renderContaDash(); }
-
-  const pConsol = document.getElementById('page_contas_consolidado');
-  if(pConsol && pConsol.classList.contains('show')){ await renderContasConsolidado(); }
 }
+
 
 async function deletarOp(id){
   if(!confirm('Excluir esta operação?'))return;
