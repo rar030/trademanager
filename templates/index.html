@@ -951,13 +951,18 @@ async function loadAll(){
 async function renderUsuarios() {
   try {
     USUARIOS = await api('/api/users');
+    if (USUARIOS && USUARIOS.error) {
+      toast(USUARIOS.error);
+      return;
+    }
     const tbody = document.getElementById('usuarios_table_body');
     if (!tbody) return;
     
-    if (!USUARIOS || !USUARIOS.length) {
+    if (!Array.isArray(USUARIOS) || !USUARIOS.length) {
       tbody.innerHTML = '<tr><td colspan="4" class="text-center" style="padding:15px;color:var(--text3)">Nenhum usuário cadastrado.</td></tr>';
       return;
     }
+
     
     tbody.innerHTML = USUARIOS.map(u => {
       const isSelf = u.username === CURRENT_USER;
