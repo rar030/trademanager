@@ -16,7 +16,7 @@ ADMIN_PASS = os.environ.get("ADMIN_PASS", "123456")
 
 @app.before_request
 def require_login():
-    public_endpoints = ['login', 'static']
+    public_endpoints = ['login', 'static', 'current_session']
     if request.endpoint in public_endpoints:
         return None
     if not session.get("logged_in"):
@@ -33,9 +33,21 @@ def login():
         data = request.form if request.form else (request.get_json(silent=True) or {})
         user = data.get("username", "").strip()
         pwd = data.get("password", "").strip()
-        if user == ADMIN_USER and pwd == ADMIN_PASS:
+        
+        # Check in database
+        db = get_db()
+        row = db.execute("SELECT * FROM usuarios WHERE username = ?", (user,)).fetchone()
+        if row and row["password"] == pwd:
+            session["logged_in"] = True
+            session["user"] = row["username"]
+            session["role"] = row["role"]
+            if request.is_json:
+                return jsonify({"ok": True})
+            return redirect(url_for("index"))
+        elif user == ADMIN_USER and pwd == ADMIN_PASS:
             session["logged_in"] = True
             session["user"] = user
+            session["role"] = "admin"
             if request.is_json:
                 return jsonify({"ok": True})
             return redirect(url_for("index"))
@@ -49,6 +61,7 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
 
 class DBResult:
     def __init__(self, is_pg, cur, last_id=None):
@@ -139,6 +152,53 @@ def close_db(exc):
     if db is not None:
         db.close()
 
+def ensure_columns(db):
+    # Ensure usuarios table
+    if db.is_pg:
+        db.execute("""CREATE TABLE IF NOT EXISTS usuarios (
+            id SERIAL PRIMARY KEY,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+    else:
+        db.execute("""CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
+    db.commit()
+
+    # Seed default users if empty
+    users = db.execute("SELECT * FROM usuarios").fetchall()
+    if not users:
+        db.execute("INSERT INTO usuarios (username, password, role) VALUES (?, ?, ?)", ("rodrigo", "rodrigo", "admin"))
+        db.execute("INSERT INTO usuarios (username, password, role) VALUES (?, ?, ?)", ("admin", "123456", "admin"))
+        db.commit()
+
+    # Check and add usuario column
+    for table in ["backtests", "contas", "fluxo_caixa"]:
+        col_exists = False
+        try:
+            if db.is_pg:
+                check_q = f"SELECT 1 FROM information_schema.columns WHERE table_name='{table}' AND column_name='usuario'"
+                col_exists = bool(db.execute(check_q).fetchone())
+            else:
+                db.execute(f"SELECT usuario FROM {table} LIMIT 1")
+                col_exists = True
+        except Exception:
+            col_exists = False
+
+        if not col_exists:
+            try:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN usuario TEXT")
+                db.commit()
+                db.execute(f"UPDATE {table} SET usuario = ?", ("rodrigo",))
+                db.commit()
+            except Exception as e:
+                print(f"Error adding column to {table}: {e}")
+
 def init_db():
     is_pg, conn = get_raw_connection()
     db = DBWrapper(is_pg, conn)
@@ -228,10 +288,12 @@ def init_db():
             data TEXT NOT NULL,
             criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
             
+    ensure_columns(db)
     db.commit()
     db.close()
 
 init_db()
+
 
 
 @app.route("/api/db_status", methods=["GET"])
@@ -249,7 +311,10 @@ def index(): return render_template("index.html")
 
 @app.route("/api/backtests", methods=["GET"])
 def bt_listar():
-    rows = get_db().execute("SELECT * FROM backtests ORDER BY dt_ini ASC, id ASC").fetchall()
+    if session.get("role") == "admin":
+        rows = get_db().execute("SELECT * FROM backtests ORDER BY dt_ini ASC, id ASC").fetchall()
+    else:
+        rows = get_db().execute("SELECT * FROM backtests WHERE usuario = ? ORDER BY dt_ini ASC, id ASC", (session["user"],)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 @app.route("/api/backtests", methods=["POST"])
@@ -259,15 +324,24 @@ def bt_criar():
     taxa = round((ac/ops)*100,2) if ops>0 else 0
     db = get_db()
     cur = db.execute("""INSERT INTO backtests
-        (par,tf,lote,saldo_ini,saldo_fin,total_ops,total_acertos,taxa_acerto,risco,rr_medio,dd_max,dt_ini,dt_fin,obs)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+        (par,tf,lote,saldo_ini,saldo_fin,total_ops,total_acertos,taxa_acerto,risco,rr_medio,dd_max,dt_ini,dt_fin,obs,usuario)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
         d.get("par",""), d.get("tf","H1"), d.get("lote","Dinâmico"),
         float(d["saldo_ini"]), float(d["saldo_fin"]), ops, ac, taxa, float(d["risco"]),
         float(d["rr_medio"]) if d.get("rr_medio") else None,
         float(d["dd_max"]) if d.get("dd_max") else None,
-        d.get("dt_ini"), d.get("dt_fin"), d.get("obs","")))
+        d.get("dt_ini"), d.get("dt_fin"), d.get("obs",""), session["user"]))
     db.commit()
-    return jsonify(dict(db.execute("SELECT * FROM backtests WHERE id=?", (cur.lastrowid,)).fetchone())), 201
+    rid = cur.lastrowid
+    if not rid:
+        try:
+            row = cur.fetchone()
+            rid = row.get("id") if row else None
+        except Exception:
+            pass
+    if not rid:
+        rid = db.execute("SELECT id FROM backtests ORDER BY id DESC LIMIT 1").fetchone()["id"]
+    return jsonify(dict(db.execute("SELECT * FROM backtests WHERE id=?", (rid,)).fetchone())), 201
 
 @app.route("/api/backtests/<int:bid>", methods=["PUT"])
 def bt_atualizar(bid):
@@ -275,6 +349,11 @@ def bt_atualizar(bid):
     ops = int(d["total_ops"]); ac = int(d.get("total_acertos") or 0)
     taxa = round((ac/ops)*100,2) if ops>0 else 0
     db = get_db()
+    row = db.execute("SELECT usuario FROM backtests WHERE id = ?", (bid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Backtest não encontrado"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     db.execute("""UPDATE backtests SET par=?,tf=?,lote=?,saldo_ini=?,saldo_fin=?,
         total_ops=?,total_acertos=?,taxa_acerto=?,risco=?,rr_medio=?,dd_max=?,dt_ini=?,dt_fin=?,obs=?
         WHERE id=?""", (
@@ -288,31 +367,55 @@ def bt_atualizar(bid):
 
 @app.route("/api/backtests/<int:bid>", methods=["DELETE"])
 def bt_deletar(bid):
-    db = get_db(); db.execute("DELETE FROM backtests WHERE id=?", (bid,)); db.commit()
+    db = get_db()
+    row = db.execute("SELECT usuario FROM backtests WHERE id = ?", (bid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Backtest não encontrado"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
+    db.execute("DELETE FROM backtests WHERE id=?", (bid,))
+    db.commit()
     return jsonify({"ok": True})
 
 # ── CONTAS ────────────────────────────────────────────────────────────
 @app.route("/api/contas", methods=["GET"])
 def contas_listar():
-    rows = get_db().execute("SELECT * FROM contas ORDER BY criado_em DESC").fetchall()
+    if session.get("role") == "admin":
+        rows = get_db().execute("SELECT * FROM contas ORDER BY criado_em DESC").fetchall()
+    else:
+        rows = get_db().execute("SELECT * FROM contas WHERE usuario = ? ORDER BY criado_em DESC", (session["user"],)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 @app.route("/api/contas", methods=["POST"])
 def contas_criar():
     d = request.get_json(); db = get_db()
     cur = db.execute("""INSERT INTO contas
-        (nome,corretora,valor,dd_diario,dd_total,meta_lucro,comissao_padrao,dt_inicio,obs)
-        VALUES(?,?,?,?,?,?,?,?,?)""", (
+        (nome,corretora,valor,dd_diario,dd_total,meta_lucro,comissao_padrao,dt_inicio,obs,usuario)
+        VALUES(?,?,?,?,?,?,?,?,?,?)""", (
         d["nome"], d.get("corretora",""), float(d["valor"]),
         float(d["dd_diario"]), float(d["dd_total"]), float(d["meta_lucro"]),
         float(d.get("comissao_padrao") or 0),
-        d.get("dt_inicio"), d.get("obs","")))
+        d.get("dt_inicio"), d.get("obs",""), session["user"]))
     db.commit()
-    return jsonify(dict(db.execute("SELECT * FROM contas WHERE id=?", (cur.lastrowid,)).fetchone())), 201
+    rid = cur.lastrowid
+    if not rid:
+        try:
+            row = cur.fetchone()
+            rid = row.get("id") if row else None
+        except Exception:
+            pass
+    if not rid:
+        rid = db.execute("SELECT id FROM contas ORDER BY id DESC LIMIT 1").fetchone()["id"]
+    return jsonify(dict(db.execute("SELECT * FROM contas WHERE id=?", (rid,)).fetchone())), 201
 
 @app.route("/api/contas/<int:cid>", methods=["PUT"])
 def contas_atualizar(cid):
     d = request.get_json(); db = get_db()
+    row = db.execute("SELECT usuario FROM contas WHERE id = ?", (cid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     db.execute("""UPDATE contas SET nome=?,corretora=?,valor=?,dd_diario=?,dd_total=?,
         meta_lucro=?,comissao_padrao=?,dt_inicio=?,obs=? WHERE id=?""", (
         d["nome"], d.get("corretora",""), float(d["valor"]),
@@ -325,6 +428,11 @@ def contas_atualizar(cid):
 @app.route("/api/contas/<int:cid>", methods=["DELETE"])
 def contas_deletar(cid):
     db = get_db()
+    row = db.execute("SELECT usuario FROM contas WHERE id = ?", (cid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     db.execute("UPDATE fluxo_caixa SET conta_id=NULL WHERE conta_id=?", (cid,))
     db.execute("DELETE FROM operacoes WHERE conta_id=?", (cid,))
     db.execute("DELETE FROM contas WHERE id=?", (cid,))
@@ -333,23 +441,43 @@ def contas_deletar(cid):
 # ── OPERAÇÕES ─────────────────────────────────────────────────────────
 @app.route("/api/operacoes", methods=["GET"])
 def ops_listar_todas():
-    rows = get_db().execute("""
-        SELECT o.*, c.nome as conta_nome 
-        FROM operacoes o 
-        JOIN contas c ON o.conta_id = c.id 
-        ORDER BY o.dt_operacao ASC, o.horario ASC, o.id ASC
-    """).fetchall()
+    if session.get("role") == "admin":
+        rows = get_db().execute("""
+            SELECT o.*, c.nome as conta_nome 
+            FROM operacoes o 
+            JOIN contas c ON o.conta_id = c.id 
+            ORDER BY o.dt_operacao ASC, o.horario ASC, o.id ASC
+        """).fetchall()
+    else:
+        rows = get_db().execute("""
+            SELECT o.*, c.nome as conta_nome 
+            FROM operacoes o 
+            JOIN contas c ON o.conta_id = c.id 
+            WHERE c.usuario = ?
+            ORDER BY o.dt_operacao ASC, o.horario ASC, o.id ASC
+        """, (session["user"],)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 @app.route("/api/contas/<int:cid>/operacoes", methods=["GET"])
 def ops_listar(cid):
-    rows = get_db().execute(
+    db = get_db()
+    row = db.execute("SELECT usuario FROM contas WHERE id = ?", (cid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
+    rows = db.execute(
         "SELECT * FROM operacoes WHERE conta_id=? ORDER BY dt_operacao ASC, horario ASC, id ASC", (cid,)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 @app.route("/api/contas/<int:cid>/operacoes", methods=["POST"])
 def ops_criar(cid):
     d = request.get_json(); db = get_db()
+    row = db.execute("SELECT usuario FROM contas WHERE id = ?", (cid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     cur = db.execute("""INSERT INTO operacoes
         (conta_id,dt_operacao,horario,paridade,direcao,timeframe,setup,
          resultado,comissao,ticket,sl,tp,open_price,close_price,lots,duracao,gain_pct,obs)
@@ -367,11 +495,29 @@ def ops_criar(cid):
         float(d["gain_pct"]) if d.get("gain_pct") else None,
         d.get("obs","")))
     db.commit()
-    return jsonify(dict(db.execute("SELECT * FROM operacoes WHERE id=?", (cur.lastrowid,)).fetchone())), 201
+    rid = cur.lastrowid
+    if not rid:
+        try:
+            row = cur.fetchone()
+            rid = row.get("id") if row else None
+        except Exception:
+            pass
+    if not rid:
+        rid = db.execute("SELECT id FROM operacoes ORDER BY id DESC LIMIT 1").fetchone()["id"]
+    return jsonify(dict(db.execute("SELECT * FROM operacoes WHERE id=?", (rid,)).fetchone())), 201
 
 @app.route("/api/operacoes/<int:oid>", methods=["PUT"])
 def ops_atualizar(oid):
     d = request.get_json(); db = get_db()
+    row = db.execute("""
+        SELECT c.usuario FROM operacoes o 
+        JOIN contas c ON o.conta_id = c.id 
+        WHERE o.id = ?
+    """, (oid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Operação não encontrada"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     db.execute("""UPDATE operacoes SET dt_operacao=?,horario=?,paridade=?,direcao=?,
         timeframe=?,setup=?,resultado=?,comissao=?,ticket=?,sl=?,tp=?,
         open_price=?,close_price=?,lots=?,duracao=?,gain_pct=?,obs=? WHERE id=?""", (
@@ -392,18 +538,38 @@ def ops_atualizar(oid):
 
 @app.route("/api/operacoes/<int:oid>", methods=["DELETE"])
 def ops_deletar(oid):
-    db = get_db(); db.execute("DELETE FROM operacoes WHERE id=?", (oid,)); db.commit()
+    db = get_db()
+    row = db.execute("""
+        SELECT c.usuario FROM operacoes o 
+        JOIN contas c ON o.conta_id = c.id 
+        WHERE o.id = ?
+    """, (oid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Operação não encontrada"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
+    db.execute("DELETE FROM operacoes WHERE id=?", (oid,))
+    db.commit()
     return jsonify({"ok": True})
 
 # ── FLUXO DE CAIXA / FECHAMENTO ───────────────────────────────────────
 @app.route("/api/fluxo_caixa", methods=["GET"])
 def fluxo_listar():
-    rows = get_db().execute("""
-        SELECT f.*, c.nome as conta_nome 
-        FROM fluxo_caixa f 
-        LEFT JOIN contas c ON f.conta_id = c.id 
-        ORDER BY f.data DESC, f.id DESC
-    """).fetchall()
+    if session.get("role") == "admin":
+        rows = get_db().execute("""
+            SELECT f.*, c.nome as conta_nome 
+            FROM fluxo_caixa f 
+            LEFT JOIN contas c ON f.conta_id = c.id 
+            ORDER BY f.data DESC, f.id DESC
+        """).fetchall()
+    else:
+        rows = get_db().execute("""
+            SELECT f.*, c.nome as conta_nome 
+            FROM fluxo_caixa f 
+            LEFT JOIN contas c ON f.conta_id = c.id 
+            WHERE f.usuario = ?
+            ORDER BY f.data DESC, f.id DESC
+        """, (session["user"],)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 @app.route("/api/fluxo_caixa", methods=["POST"])
@@ -413,21 +579,35 @@ def fluxo_criar():
     if cid == "" or cid == "null" or cid is None:
         cid = None
     cur = db.execute("""INSERT INTO fluxo_caixa
-        (tipo,conta_id,descricao,valor,data)
-        VALUES(?,?,?,?,?)""", (
-        d["tipo"], cid, d["descricao"], float(d["valor"]), d["data"]))
+        (tipo,conta_id,descricao,valor,data,usuario)
+        VALUES(?,?,?,?,?,?)""", (
+        d["tipo"], cid, d["descricao"], float(d["valor"]), d["data"], session["user"]))
     db.commit()
+    rid = cur.lastrowid
+    if not rid:
+        try:
+            row = cur.fetchone()
+            rid = row.get("id") if row else None
+        except Exception:
+            pass
+    if not rid:
+        rid = db.execute("SELECT id FROM fluxo_caixa ORDER BY id DESC LIMIT 1").fetchone()["id"]
     row = db.execute("""
         SELECT f.*, c.nome as conta_nome 
         FROM fluxo_caixa f 
         LEFT JOIN contas c ON f.conta_id = c.id 
         WHERE f.id = ?
-    """, (cur.lastrowid,)).fetchone()
+    """, (rid,)).fetchone()
     return jsonify(dict(row)), 201
 
 @app.route("/api/fluxo_caixa/<int:fid>", methods=["PUT"])
 def fluxo_atualizar(fid):
     d = request.get_json(); db = get_db()
+    row = db.execute("SELECT usuario FROM fluxo_caixa WHERE id = ?", (fid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Registro não encontrado"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     cid = d.get("conta_id")
     if cid == "" or cid == "null" or cid is None:
         cid = None
@@ -447,12 +627,92 @@ def fluxo_atualizar(fid):
 @app.route("/api/fluxo_caixa/<int:fid>", methods=["DELETE"])
 def fluxo_deletar(fid):
     db = get_db()
+    row = db.execute("SELECT usuario FROM fluxo_caixa WHERE id = ?", (fid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Registro não encontrado"}), 404
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return jsonify({"error": "Não autorizado"}), 403
     db.execute("DELETE FROM fluxo_caixa WHERE id=?", (fid,))
     db.commit()
     return jsonify({"ok": True})
+
+# ── GESTÃO DE USUÁRIOS (ADMIN ONLY) ───────────────────────────────────
+@app.route("/api/users", methods=["GET"])
+def users_listar():
+    if session.get("role") != "admin":
+        return jsonify({"error": "Não autorizado"}), 403
+    rows = get_db().execute("SELECT id, username, role, criado_em FROM usuarios ORDER BY username ASC").fetchall()
+    return jsonify([dict(r) for r in rows])
+
+@app.route("/api/users", methods=["POST"])
+def users_criar():
+    if session.get("role") != "admin":
+        return jsonify({"error": "Não autorizado"}), 403
+    d = request.get_json()
+    username = d.get("username", "").strip()
+    password = d.get("password", "").strip()
+    role = d.get("role", "user").strip()
+    if not username or not password:
+        return jsonify({"error": "Preencha usuário e senha."}), 400
+    db = get_db()
+    try:
+        cur = db.execute("INSERT INTO usuarios (username, password, role) VALUES (?, ?, ?)", (username, password, role))
+        db.commit()
+        rid = cur.lastrowid
+        if not rid:
+            try:
+                row = cur.fetchone()
+                rid = row.get("id") if row else None
+            except Exception:
+                pass
+        if not rid:
+            rid = db.execute("SELECT id FROM usuarios ORDER BY id DESC LIMIT 1").fetchone()["id"]
+        return jsonify(dict(db.execute("SELECT id, username, role, criado_em FROM usuarios WHERE id=?", (rid,)).fetchone())), 201
+    except Exception as e:
+        return jsonify({"error": "Usuário já existe ou erro no banco."}), 400
+
+@app.route("/api/users/<int:uid>", methods=["PUT"])
+def users_atualizar(uid):
+    if session.get("role") != "admin":
+        return jsonify({"error": "Não autorizado"}), 403
+    d = request.get_json()
+    username = d.get("username", "").strip()
+    password = d.get("password", "").strip()
+    role = d.get("role", "user").strip()
+    db = get_db()
+    if password:
+        db.execute("UPDATE usuarios SET username=?, password=?, role=? WHERE id=?", (username, password, role, uid))
+    else:
+        db.execute("UPDATE usuarios SET username=?, role=? WHERE id=?", (username, role, uid))
+    db.commit()
+    return jsonify({"ok": True})
+
+@app.route("/api/users/<int:uid>", methods=["DELETE"])
+def users_deletar(uid):
+    if session.get("role") != "admin":
+        return jsonify({"error": "Não autorizado"}), 403
+    db = get_db()
+    row = db.execute("SELECT username FROM usuarios WHERE id=?", (uid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Usuário não encontrado."}), 404
+    username = row["username"]
+    if username in ["rodrigo", "admin"]:
+        return jsonify({"error": "Não é permitido excluir os administradores principais."}), 400
+    db.execute("DELETE FROM usuarios WHERE id=?", (uid,))
+    db.commit()
+    return jsonify({"ok": True})
+
+@app.route("/api/session", methods=["GET"])
+def current_session():
+    return jsonify({
+        "logged_in": bool(session.get("logged_in")),
+        "user": session.get("user"),
+        "role": session.get("role")
+    })
 
 if __name__ == "__main__":
     init_db()
     threading.Thread(target=lambda: (__import__('time').sleep(1), webbrowser.open("http://localhost:9000")), daemon=True).start()
     print("\n✅  Trade Manager rodando em http://localhost:9000\n   Ctrl+C para encerrar.\n")
     app.run(debug=False, port=9000)
+

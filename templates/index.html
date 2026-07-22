@@ -169,14 +169,21 @@ canvas{display:block;}
     <button class="nav-btn" onclick="showPage('contas_consolidado')"><span class="nicon">📈</span>Consolidado Geral</button>
     <button class="nav-btn" onclick="showPage('fechamento')"><span class="nicon">💸</span>Fechamento Mensal</button>
   </div>
+  <div id="admin_sidebar_section" style="display:none;">
+    <div class="nav-divider"></div>
+    <div class="nav-label">Administração</div>
+    <button class="nav-btn" onclick="showPage('usuarios')"><span class="nicon">👥</span>Gestão de Usuários</button>
+  </div>
   <div style="flex:1;overflow-y:auto;">
     <div class="nav-label">Contas ativas</div>
     <div id="conta_sidebar_list"><div style="font-size:11px;color:var(--text3);padding:4px 0">Nenhuma conta ainda</div></div>
   </div>
   <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:10px;border-top:1px solid var(--border);">
+    <div id="logged_user_label" style="font-weight:600;margin-bottom:6px;color:var(--gold);">Usuário: ...</div>
     <div id="db_info_label" style="font-weight:600;margin-bottom:4px;">💾 backtest.db: v1.00.00.10</div>
     <button class="btn-logout" onclick="location.href='/logout'"><span class="nicon">🚪</span>Sair da Conta</button>
   </div>
+
 
 
 </aside>
@@ -626,7 +633,72 @@ canvas{display:block;}
   </div>
 </div>
 
+<!-- ══ GESTÃO DE USUÁRIOS ══ -->
+<div class="page" id="page_usuarios" style="display:none;">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Gestão de Usuários</div>
+      <div class="ph-sub">Administração de acessos e permissões do Trade Manager</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- Formulário Cadastro/Edição -->
+    <div class="card">
+      <div class="card-title" id="user_form_title">Cadastrar Novo Usuário</div>
+      <form id="form_usuario" onsubmit="salvarUsuario(event)" style="display:flex;flex-direction:column;gap:12px">
+        <input type="hidden" id="user_id_input">
+        
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">Nome de Usuário</label>
+          <input type="text" id="user_username" required style="width:100%">
+        </div>
+        
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">Senha</label>
+          <input type="password" id="user_password" placeholder="Digite a senha" style="width:100%">
+          <small id="user_pwd_help" style="display:none;color:var(--text3);font-size:10px;margin-top:2px">Deixe em branco para manter a senha atual.</small>
+        </div>
+        
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">Nível de Acesso (Role)</label>
+          <select id="user_role" style="width:100%">
+            <option value="user">Usuário Comum</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button type="submit" class="btn-primary" style="flex:1">Salvar Usuário</button>
+          <button type="button" class="btn-sec" id="btn_cancel_user_edit" onclick="cancelarEdicaoUsuario()" style="display:none">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Lista de Usuários -->
+    <div class="card">
+      <div class="card-title">Usuários Cadastrados</div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Usuário</th>
+              <th>Nível</th>
+              <th>Data de Cadastro</th>
+              <th style="text-align:right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="usuarios_table_body">
+            <!-- Dynamic list -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 </main>
+
 </div>
 
 <!-- MODAL CONTA -->
@@ -752,6 +824,8 @@ canvas{display:block;}
 
 <script>
 let BT=[], CONTAS=[], OPS={}, ALL_OPS=[], FLUXO=[], currentBT=null, currentContaId=null, btView='geral', opsView='hoje', cgTableView='diario';
+let CURRENT_USER='', CURRENT_ROLE='', USUARIOS=[];
+
 
 async function api(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});return r.json();}
 function fmt(n,d=2){return Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});}
@@ -827,9 +901,33 @@ function showPage(name){
   if(name==='contas_consolidado')renderContasConsolidado();
   if(name==='calc_lote')initCalcLote();
   if(name==='fechamento')renderFechamento();
+  if(name==='usuarios')renderUsuarios();
 }
 
 async function loadAll(){
+  try {
+    const sessionInfo = await api('/api/session');
+    if (sessionInfo && sessionInfo.logged_in) {
+      CURRENT_USER = sessionInfo.user;
+      CURRENT_ROLE = sessionInfo.role;
+      const userLabel = document.getElementById('logged_user_label');
+      if (userLabel) {
+        userLabel.textContent = `Usuário: ${CURRENT_USER} (${CURRENT_ROLE})`;
+      }
+      
+      const adminSection = document.getElementById('admin_sidebar_section');
+      if (adminSection) {
+        if (CURRENT_ROLE === 'admin') {
+          adminSection.style.display = 'block';
+        } else {
+          adminSection.style.display = 'none';
+        }
+      }
+    }
+  } catch(e) {
+    console.error("Erro ao carregar sessão:", e);
+  }
+
   BT=await api('/api/backtests');
   BT.sort((a,b)=>(a.dt_ini||'').localeCompare(b.dt_ini||''));
   CONTAS=await api('/api/contas');
@@ -850,7 +948,127 @@ async function loadAll(){
   } catch(e) {}
 }
 
+async function renderUsuarios() {
+  try {
+    USUARIOS = await api('/api/users');
+    const tbody = document.getElementById('usuarios_table_body');
+    if (!tbody) return;
+    
+    if (!USUARIOS || !USUARIOS.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center" style="padding:15px;color:var(--text3)">Nenhum usuário cadastrado.</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = USUARIOS.map(u => {
+      const isSelf = u.username === CURRENT_USER;
+      const isAdminProtected = ['rodrigo', 'admin'].includes(u.username);
+      
+      return `
+        <tr>
+          <td><strong style="color:var(--text)">${u.username}</strong>${isSelf ? ' <span style="font-size:10px;color:var(--green)">(você)</span>' : ''}</td>
+          <td><span class="badge ${u.role === 'admin' ? 'badge-ok' : 'badge-warn'}">${u.role === 'admin' ? 'Administrador' : 'Usuário'}</span></td>
+          <td>${u.criado_em ? u.criado_em.split(' ')[0] : '—'}</td>
+          <td style="text-align:right">
+            <button class="btn-sec" style="padding:2px 8px;font-size:11px" onclick="editarUsuario(${u.id})">Editar</button>
+            ${(!isSelf && !isAdminProtected) ? `<button class="btn-danger" style="padding:2px 8px;font-size:11px;margin-left:4px" onclick="deletarUsuario(${u.id}, '${u.username}')">Excluir</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    toast("Erro ao carregar usuários.");
+  }
+}
+
+async function salvarUsuario(e) {
+  e.preventDefault();
+  const id = document.getElementById('user_id_input').value;
+  const username = document.getElementById('user_username').value.trim();
+  const password = document.getElementById('user_password').value;
+  const role = document.getElementById('user_role').value;
+  
+  if (!username) {
+    toast("Preencha o nome de usuário.");
+    return;
+  }
+  
+  if (!id && !password) {
+    toast("Digite a senha para novos usuários.");
+    return;
+  }
+  
+  const payload = { username, role };
+  if (password) {
+    payload.password = password;
+  }
+  
+  try {
+    let res;
+    if (id) {
+      res = await api(`/api/users/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (res.error) throw new Error(res.error);
+      toast("Usuário atualizado com sucesso!");
+    } else {
+      res = await api('/api/users', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (res.error) throw new Error(res.error);
+      toast("Usuário criado com sucesso!");
+    }
+    
+    cancelarEdicaoUsuario();
+    renderUsuarios();
+  } catch (err) {
+    toast(err.message || "Erro ao salvar usuário.");
+  }
+}
+
+function editarUsuario(id) {
+  const u = USUARIOS.find(x => x.id === id);
+  if (!u) return;
+  
+  document.getElementById('user_id_input').value = u.id;
+  document.getElementById('user_username').value = u.username;
+  document.getElementById('user_password').value = '';
+  document.getElementById('user_role').value = u.role;
+  
+  document.getElementById('user_form_title').textContent = 'Editar Usuário';
+  document.getElementById('user_pwd_help').style.display = 'block';
+  document.getElementById('btn_cancel_user_edit').style.display = 'block';
+}
+
+function cancelarEdicaoUsuario() {
+  document.getElementById('user_id_input').value = '';
+  document.getElementById('user_username').value = '';
+  document.getElementById('user_password').value = '';
+  document.getElementById('user_role').value = 'user';
+  
+  document.getElementById('user_form_title').textContent = 'Cadastrar Novo Usuário';
+  document.getElementById('user_pwd_help').style.display = 'none';
+  document.getElementById('btn_cancel_user_edit').style.display = 'none';
+}
+
+async function deletarUsuario(id, username) {
+  if (!confirm(`Tem certeza que deseja excluir o usuário "${username}"?`)) return;
+  
+  try {
+    const res = await api(`/api/users/${id}`, { method: 'DELETE' });
+    if (res.error) throw new Error(res.error);
+    toast("Usuário excluído com sucesso!");
+    renderUsuarios();
+  } catch (err) {
+    toast(err.message || "Erro ao excluir usuário.");
+  }
+}
+
 async function loadOps(id){OPS[id]=await api(`/api/contas/${id}/operacoes`);}
+
 
 // ── BACKTEST FORM ─────────────────────────────────────────────────────
 function btCalcAcerto(){
