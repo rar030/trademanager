@@ -199,6 +199,26 @@ def ensure_columns(db):
             except Exception as e:
                 print(f"Error adding column to {table}: {e}")
 
+    # Check and add consistencia_regra column to contas
+    col_cons_exists = False
+    try:
+        if db.is_pg:
+            check_q = "SELECT 1 FROM information_schema.columns WHERE table_name='contas' AND column_name='consistencia_regra'"
+            col_cons_exists = bool(db.execute(check_q).fetchone())
+        else:
+            db.execute("SELECT consistencia_regra FROM contas LIMIT 1")
+            col_cons_exists = True
+    except Exception:
+        col_cons_exists = False
+
+    if not col_cons_exists:
+        try:
+            db.execute("ALTER TABLE contas ADD COLUMN consistencia_regra REAL DEFAULT 0")
+            db.commit()
+        except Exception as e:
+            print(f"Error adding consistencia_regra column to contas: {e}")
+
+
 def init_db():
     is_pg, conn = get_raw_connection()
     db = DBWrapper(is_pg, conn)
@@ -221,6 +241,7 @@ def init_db():
             valor REAL NOT NULL, dd_diario REAL NOT NULL,
             dd_total REAL NOT NULL, meta_lucro REAL NOT NULL,
             comissao_padrao REAL NOT NULL DEFAULT 0,
+            consistencia_regra REAL DEFAULT 0,
             dt_inicio TEXT, ativa INTEGER NOT NULL DEFAULT 1,
             obs TEXT, criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
 
@@ -263,6 +284,7 @@ def init_db():
             valor REAL NOT NULL, dd_diario REAL NOT NULL,
             dd_total REAL NOT NULL, meta_lucro REAL NOT NULL,
             comissao_padrao REAL NOT NULL DEFAULT 0,
+            consistencia_regra REAL DEFAULT 0,
             dt_inicio TEXT, ativa INTEGER NOT NULL DEFAULT 1,
             obs TEXT, criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
 
@@ -389,12 +411,13 @@ def contas_listar():
 @app.route("/api/contas", methods=["POST"])
 def contas_criar():
     d = request.get_json(); db = get_db()
+    consistencia_regra = float(d.get("consistencia_regra") or 0)
     cur = db.execute("""INSERT INTO contas
-        (nome,corretora,valor,dd_diario,dd_total,meta_lucro,comissao_padrao,dt_inicio,obs,usuario)
-        VALUES(?,?,?,?,?,?,?,?,?,?)""", (
+        (nome,corretora,valor,dd_diario,dd_total,meta_lucro,comissao_padrao,consistencia_regra,dt_inicio,obs,usuario)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)""", (
         d["nome"], d.get("corretora",""), float(d["valor"]),
         float(d["dd_diario"]), float(d["dd_total"]), float(d["meta_lucro"]),
-        float(d.get("comissao_padrao") or 0),
+        float(d.get("comissao_padrao") or 0), consistencia_regra,
         d.get("dt_inicio"), d.get("obs",""), session["user"]))
     db.commit()
     rid = cur.lastrowid
@@ -416,14 +439,16 @@ def contas_atualizar(cid):
         return jsonify({"error": "Conta não encontrada"}), 404
     if session.get("role") != "admin" and row["usuario"] != session["user"]:
         return jsonify({"error": "Não autorizado"}), 403
+    consistencia_regra = float(d.get("consistencia_regra") or 0)
     db.execute("""UPDATE contas SET nome=?,corretora=?,valor=?,dd_diario=?,dd_total=?,
-        meta_lucro=?,comissao_padrao=?,dt_inicio=?,obs=? WHERE id=?""", (
+        meta_lucro=?,comissao_padrao=?,consistencia_regra=?,dt_inicio=?,obs=? WHERE id=?""", (
         d["nome"], d.get("corretora",""), float(d["valor"]),
         float(d["dd_diario"]), float(d["dd_total"]), float(d["meta_lucro"]),
-        float(d.get("comissao_padrao") or 0),
+        float(d.get("comissao_padrao") or 0), consistencia_regra,
         d.get("dt_inicio"), d.get("obs",""), cid))
     db.commit()
     return jsonify(dict(db.execute("SELECT * FROM contas WHERE id=?", (cid,)).fetchone()))
+
 
 @app.route("/api/contas/<int:cid>", methods=["DELETE"])
 def contas_deletar(cid):

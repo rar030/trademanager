@@ -294,9 +294,10 @@ canvas{display:block;}
   <div class="grid4" id="cd_kpis"></div>
   <!-- Comissão info bar -->
   <div class="comissao-info" id="cd_comissao_info" style="margin-bottom:14px;display:none"></div>
-  <div class="grid2">
+  <div class="grid3">
     <div class="card"><div class="card-title">Drawdown</div><div id="cd_dd_bars"></div></div>
     <div class="card"><div class="card-title">Meta de lucro</div><div id="cd_meta_bar"></div></div>
+    <div class="card"><div class="card-title">Regra de Consistência</div><div id="cd_consistency_bar"></div></div>
   </div>
   <div class="grid2">
     <div class="card"><div class="card-title">Curva de equity (líquido)</div><canvas id="cd_equity" style="width:100%;height:150px;"></canvas></div>
@@ -714,10 +715,11 @@ canvas{display:block;}
       <div class="field"><label>Valor da conta ($) *</label><input type="number" id="mc_valor" placeholder="50000"></div>
       <div class="field"><label>Data de início</label><input type="date" id="mc_dtini"></div>
     </div>
-    <div class="fields-3" style="margin-bottom:12px">
+    <div class="fields-4" style="margin-bottom:12px">
       <div class="field"><label>DD diário máx. % *</label><input type="number" id="mc_dd_diario" placeholder="5" step="0.1"></div>
       <div class="field"><label>DD total máx. % *</label><input type="number" id="mc_dd_total" placeholder="10" step="0.1"></div>
       <div class="field"><label>Meta de lucro % *</label><input type="number" id="mc_meta" placeholder="10" step="0.1"></div>
+      <div class="field"><label>Regra Consistência %</label><input type="number" id="mc_consistencia_regra" placeholder="Ex: 30" step="0.1"></div>
     </div>
     <div class="fields" style="margin-bottom:12px">
       <div class="field">
@@ -1297,6 +1299,7 @@ function abrirModalConta(conta){
   document.getElementById('mc_dd_diario').value=conta?conta.dd_diario:'';
   document.getElementById('mc_dd_total').value=conta?conta.dd_total:'';
   document.getElementById('mc_meta').value=conta?conta.meta_lucro:'';
+  document.getElementById('mc_consistencia_regra').value=conta?(conta.consistencia_regra||0):'';
   document.getElementById('mc_comissao').value=conta?(conta.comissao_padrao||0):'';
   document.getElementById('mc_obs').value=conta?(conta.obs||''):'';
   abrirModal('modal_conta');
@@ -1309,9 +1312,11 @@ async function salvarConta(){
   const dd_d=parseFloat(document.getElementById('mc_dd_diario').value);
   const dd_t=parseFloat(document.getElementById('mc_dd_total').value);
   const meta=parseFloat(document.getElementById('mc_meta').value);
+  const consistencia_regra=parseFloat(document.getElementById('mc_consistencia_regra').value)||0;
   if(!nome||!valor||isNaN(dd_d)||isNaN(dd_t)||isNaN(meta)){alert('Preencha os campos obrigatórios.');return;}
   const p={nome,corretora:document.getElementById('mc_corretora').value,valor,dd_diario:dd_d,dd_total:dd_t,meta_lucro:meta,
     comissao_padrao:parseFloat(document.getElementById('mc_comissao').value)||0,
+    consistencia_regra,
     dt_inicio:document.getElementById('mc_dtini').value||null,obs:document.getElementById('mc_obs').value};
   const eid=document.getElementById('mc_edit_id').value;
   let conta;
@@ -1475,6 +1480,80 @@ function renderContaDash(){
     const h=Math.max(Math.abs(v)/maxDia*70,2);const c=v>=0?'var(--green)':'var(--red)';const lbl=d.slice(5).replace('-','/');
     return`<div class="month-col"><div class="mbar-val" style="color:${c}">${v>=0?'+':''}${fmt(v,0)}</div><div class="mbar" style="height:${h}px;background:${c}"></div><div class="mbar-label">${lbl}</div></div>`;}).join('')
     :'<div style="color:var(--text3);font-size:12px;padding:20px;text-align:center">Sem operações</div>';
+
+  // Cálculo e renderização da Regra de Consistência
+  const consistenciaRegra = conta.consistencia_regra || 0;
+  const dailyProfits = dias.map(([,v])=>v);
+  const maxDailyProfit = Math.max(...dailyProfits.filter(v=>v>0),0);
+  
+  let currentConsistency = 0;
+  if (lucroTotalLiq > 0 && maxDailyProfit > 0) {
+    currentConsistency = (maxDailyProfit / lucroTotalLiq) * 100;
+  }
+  
+  let saldoNeeded = conta.valor;
+  let additionalProfitNeeded = 0;
+  if (consistenciaRegra > 0 && maxDailyProfit > 0) {
+    const minTotalProfit = (maxDailyProfit * 100) / consistenciaRegra;
+    saldoNeeded = conta.valor + minTotalProfit;
+    additionalProfitNeeded = Math.max(minTotalProfit - lucroTotalLiq, 0);
+  }
+
+  let consistencyHtml = '';
+  if (consistenciaRegra <= 0) {
+    consistencyHtml = `
+      <div style="text-align:center;padding:20px 10px;color:var(--text3)">
+        <span style="font-size:24px;display:block;margin-bottom:8px">ℹ️</span>
+        Sem regra de consistência configurada.<br>
+        <span style="font-size:11px;color:var(--text3);margin-top:6px;display:inline-block">Edite a conta para informar a porcentagem exigida.</span>
+      </div>`;
+  } else {
+    let statusText = '';
+    let statusClass = '';
+    let isConsistent = false;
+    
+    if (lucroTotalLiq > 0 && maxDailyProfit > 0 && currentConsistency <= consistenciaRegra) {
+      isConsistent = true;
+      statusText = '🟢 Atingida! Saque liberado';
+      statusClass = 'badge-ok';
+    } else if (maxDailyProfit > 0) {
+      statusText = '🔴 Não atingida. Bloqueado';
+      statusClass = 'badge-bad';
+    } else {
+      statusText = '⚪ Sem dados';
+      statusClass = 'badge-warn';
+    }
+    
+    consistencyHtml = `
+      <div class="dd-bar-wrap">
+        <div class="dd-bar-header">
+          <span style="color:var(--text2)">Consistência alvo:</span>
+          <span style="font-weight:700;color:var(--yellow)">${consistenciaRegra.toFixed(1)}%</span>
+        </div>
+        <div class="dd-bar-header" style="margin-top:6px">
+          <span style="color:var(--text2)">Consistência atual:</span>
+          <span style="font-weight:700;color:${isConsistent ? 'var(--green)' : 'var(--red)'}">${currentConsistency.toFixed(1)}%</span>
+        </div>
+      </div>
+      
+      <div style="margin-top:14px;padding:8px 12px;background:var(--bg3);border-radius:var(--radius-sm);border:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
+          <span style="color:var(--text2)">Status do Saque:</span>
+          <span class="badge ${statusClass}" style="font-size:11px">${statusText}</span>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+        ${[
+          {l:'Maior lucro diário', v:fmtBRL(maxDailyProfit)},
+          {l:'PnL líquido total', v:(lucroTotalLiq>=0?'+':'')+fmtBRL(lucroTotalLiq), c:rc(lucroTotalLiq)},
+          {l:'Saldo atual', v:fmtBRL(saldoAtual)},
+          {l:'Saldo mínimo para consistência', v:fmtBRL(saldoNeeded), c: 'var(--gold)'},
+          {l:'Lucro restante necessário', v:additionalProfitNeeded > 0 ? fmtBRL(additionalProfitNeeded) : 'R$ 0,00', c: additionalProfitNeeded > 0 ? 'var(--red)' : 'var(--green)'}
+        ].map(r=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">${r.l}</span><span style="font-weight:600;color:${r.c||'var(--text)'}">${r.v}</span></div>`).join('')}
+      </div>`;
+  }
+  document.getElementById('cd_consistency_bar').innerHTML = consistencyHtml;
 
   // Ops hoje
   const hoje=ops.filter(o=>o.dt_operacao===todayStr);
