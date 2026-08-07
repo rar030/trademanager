@@ -645,6 +645,7 @@ canvas{display:block;}
       <div style="margin-top: 15px; font-size: 11px; color: var(--text3); line-height: 1.5;">
         💡 Preencha apenas os campos amarelos na planilha original. Aqui, edite qualquer campo acima e veja o impacto instantâneo.
       </div>
+      <button class="btn-primary" onclick="salvarConfigRisco()" style="width:100%; margin-top:15px; padding:10px;">💾 Salvar Simulação</button>
     </div>
 
     <!-- Results -->
@@ -1082,7 +1083,10 @@ function showPage(name){
   if(name==='calc_lote')initCalcLote();
   if(name==='fechamento')renderFechamento();
   if(name==='usuarios')renderUsuarios();
-  if(name==='gestao_risco_consistencia')calcularGestaoRisco();
+  if(name==='gestao_risco_consistencia') {
+    carregarConfigRisco();
+    calcularGestaoRisco();
+  }
 }
 
 async function loadAll(){
@@ -2197,6 +2201,40 @@ function copyClLote() {
   const lote = document.getElementById('cl_res_lote').textContent;
   navigator.clipboard.writeText(lote);
   toast(`Lote ${lote} copiado para a área de transferência!`);
+}
+
+function carregarConfigRisco() {
+  const saved = localStorage.getItem('ultimo_calculo_risco');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      if (data.banca) document.getElementById('gr_banca').value = data.banca;
+      if (data.risco_pct) document.getElementById('gr_risco_pct').value = data.risco_pct;
+      if (data.mult_risco) document.getElementById('gr_mult_risco').value = data.mult_risco;
+      if (data.mult_retorno) document.getElementById('gr_mult_retorno').value = data.mult_retorno;
+      if (data.consistencia) document.getElementById('gr_consistencia').value = data.consistencia;
+      if (data.dias) document.getElementById('gr_dias').value = data.dias;
+      if (data.qtd_ativos) document.getElementById('gr_qtd_ativos').value = data.qtd_ativos;
+      if (data.taxa_acerto) document.getElementById('gr_taxa_acerto').value = data.taxa_acerto;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+
+function salvarConfigRisco() {
+  const data = {
+    banca: document.getElementById('gr_banca').value,
+    risco_pct: document.getElementById('gr_risco_pct').value,
+    mult_risco: document.getElementById('gr_mult_risco').value,
+    mult_retorno: document.getElementById('gr_mult_retorno').value,
+    consistencia: document.getElementById('gr_consistencia').value,
+    dias: document.getElementById('gr_dias').value,
+    qtd_ativos: document.getElementById('gr_qtd_ativos').value,
+    taxa_acerto: document.getElementById('gr_taxa_acerto').value
+  };
+  localStorage.setItem('ultimo_calculo_risco', JSON.stringify(data));
+  toast('Dados de simulação salvos com sucesso!');
 }
 
 function calcularGestaoRisco() {
