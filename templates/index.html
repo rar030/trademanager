@@ -168,6 +168,7 @@ canvas{display:block;}
     <div class="nav-label">Financeiro</div>
     <button class="nav-btn" onclick="showPage('contas_consolidado')"><span class="nicon">📈</span>Consolidado Geral</button>
     <button class="nav-btn" onclick="showPage('fechamento')"><span class="nicon">💸</span>Fechamento Mensal</button>
+    <button class="nav-btn" onclick="showPage('gestao_risco_consistencia')"><span class="nicon">🛡️</span>Gestão de Risco & Consistência</button>
   </div>
   <div id="admin_sidebar_section" style="display:none;">
     <div class="nav-divider"></div>
@@ -592,6 +593,183 @@ canvas{display:block;}
   </div>
 </div>
 
+<!-- ══ GESTÃO DE GESTÃO DE RISCO E CONSISTÊNCIA ══ -->
+<div class="page" id="page_gestao_risco_consistencia">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Gestão de Risco & Consistência</div>
+      <div class="ph-sub">Simulador de risco, expectativa matemática e consistência de mesa proprietária</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="grid-template-columns: 360px 1fr; gap: 20px; align-items: start;">
+    <!-- Inputs -->
+    <div class="card" style="padding: 20px;">
+      <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--gold);">
+        1. DADOS DE ENTRADA
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Banca inicial (R$)</label>
+          <input type="number" id="gr_banca" value="10000" oninput="calcularGestaoRisco()" step="1000" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Risco por operação (%)</label>
+          <input type="number" id="gr_risco_pct" value="0.4" oninput="calcularGestaoRisco()" step="0.1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Multiplicador de risco (1x, 2x...)</label>
+          <input type="number" id="gr_mult_risco" value="1" oninput="calcularGestaoRisco()" step="0.1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Multiplicador de retorno (1x, 1.2x...)</label>
+          <input type="number" id="gr_mult_retorno" value="1.2" oninput="calcularGestaoRisco()" step="0.1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Regra de consistência da mesa (%)</label>
+          <input type="number" id="gr_consistencia" value="20" oninput="calcularGestaoRisco()" step="1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Dias operados</label>
+          <input type="number" id="gr_dias" value="15" oninput="calcularGestaoRisco()" step="1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Quantidade de ativos (operações/dia)</label>
+          <input type="number" id="gr_qtd_ativos" value="2" oninput="calcularGestaoRisco()" step="1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+        <div class="field">
+          <label style="font-weight:600; font-size:12px; margin-bottom:4px; display:block; color:var(--text2)">Percentual de acerto (%)</label>
+          <input type="number" id="gr_taxa_acerto" value="65" oninput="calcularGestaoRisco()" step="1" style="width:100%; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+        </div>
+      </div>
+      <div style="margin-top: 15px; font-size: 11px; color: var(--text3); line-height: 1.5;">
+        💡 Preencha apenas os campos amarelos na planilha original. Aqui, edite qualquer campo acima e veja o impacto instantâneo.
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      
+      <!-- 2. Resultados por Operação & 3. Resultados do Período -->
+      <div class="grid2" style="margin-bottom: 0;">
+        <div class="card" style="padding: 20px;">
+          <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--gold);">
+            2. RESULTADOS POR OPERAÇÃO
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom: 1px solid var(--border)">
+              <span style="color:var(--text2)">Risco em R$ por operação</span>
+              <strong id="gr_res_risco_val" style="color:var(--red)">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom: 1px solid var(--border)">
+              <span style="color:var(--text2)">Retorno (alvo) em R$ por operação</span>
+              <strong id="gr_res_retorno_val" style="color:var(--green)">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom: 1px solid var(--border)">
+              <span style="color:var(--text2)">Relação Risco:Retorno (R:R)</span>
+              <strong id="gr_res_rr" style="color:var(--yellow)">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0;">
+              <span style="color:var(--text2)">Expectativa matemática por op.</span>
+              <strong id="gr_res_expectativa" style="color:var(--blue)">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 20px;">
+          <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--gold);">
+            3. RESULTADOS DO PERÍODO
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom: 1px solid var(--border)">
+              <span style="color:var(--text2)">Total de operações no período</span>
+              <strong id="gr_res_total_ops">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom: 1px solid var(--border)">
+              <span style="color:var(--text2)">Operações vencedoras (est.)</span>
+              <strong id="gr_res_ops_win" style="color:var(--green)">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom: 1px solid var(--border)">
+              <span style="color:var(--text2)">Operações perdedoras (est.)</span>
+              <strong id="gr_res_ops_loss" style="color:var(--red)">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0;">
+              <span style="color:var(--text2)">LUCRO TOTAL ESPERADO (Média)</span>
+              <strong id="gr_res_lucro_total" style="color:var(--green)">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Checagem da Regra de Consistência -->
+      <div class="card" style="padding: 20px; transition: border-color 0.2s;" id="gr_consistencia_card">
+        <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--gold);">
+          4. CHECAGEM DA REGRA DE CONSISTÊNCIA
+        </div>
+        
+        <div class="grid2" style="margin-bottom: 15px; gap: 15px;">
+          <div>
+            <div style="font-size: 11px; color: var(--text3); margin-bottom: 4px;">Melhor dia possível (todos vencedores)</div>
+            <div style="font-size: 18px; font-weight: 700; color: var(--text);" id="gr_res_melhor_dia">—</div>
+          </div>
+          <div>
+            <div style="font-size: 11px; color: var(--text3); margin-bottom: 4px;">% que o melhor dia representa do total</div>
+            <div style="font-size: 18px; font-weight: 700; color: var(--text);" id="gr_res_pct_melhor_dia">—</div>
+          </div>
+        </div>
+
+        <!-- Custom Progress Bar -->
+        <div style="margin-bottom: 20px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+            <span style="color:var(--text2)">ESS Alvo do melhor dia vs. Limite da mesa:</span>
+            <span id="gr_progress_label" style="font-weight:700;">—</span>
+          </div>
+          <div class="dd-track" style="height: 14px; background: var(--bg3); border-radius: var(--radius-sm); overflow: hidden;">
+            <div id="gr_progress_bar" class="dd-fill" style="width: 0%; height: 100%; background: var(--green); transition: width 0.3s, background-color 0.3s;"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; background: rgba(0,0,0,0.15); border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 15px;">
+          <div>
+            <div style="font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase;">STATUS DA CONSISTÊNCIA</div>
+            <div style="font-size: 15px; font-weight: 700; letter-spacing: 0.5px;" id="gr_res_status">—</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase;">Nº máx. vitórias seguras/dia</div>
+            <div style="font-size: 20px; font-weight: 800; color: var(--gold);" id="gr_res_safe_wins">—</div>
+          </div>
+        </div>
+
+        <div style="font-size: 11px; color: var(--text3); line-height: 1.5; padding: 8px 12px; background: rgba(255,255,255,0.01); border-radius: var(--radius-sm); border-left: 3px solid var(--gold);">
+          ℹ️ <strong>Nota de Trava:</strong> O "Nº máximo de operações vencedoras seguras por dia" indica o limite diário ideal de vitórias. Ao atingir esse número de vitórias no dia, pare de abrir novas entradas (mesmo que ainda haja ativos disponíveis) para evitar que o melhor dia exceda o limite de consistência da mesa.
+        </div>
+      </div>
+
+      <!-- 5. Média e Metas de Referência -->
+      <div class="card" style="padding: 20px;">
+        <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--gold);">
+          5. MÉDIA E METAS DE REFERÊNCIA
+        </div>
+        <div class="grid3" style="margin-bottom: 0; gap: 15px;">
+          <div style="background: var(--bg3); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border)">
+            <div style="font-size: 10px; color: var(--text3); text-transform: uppercase; margin-bottom: 4px;">Lucro médio necessário/dia</div>
+            <div style="font-size: 16px; font-weight: 700; color: var(--green);" id="gr_res_lucro_medio_dia">—</div>
+          </div>
+          <div style="background: var(--bg3); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border)">
+            <div style="font-size: 10px; color: var(--text3); text-transform: uppercase; margin-bottom: 4px;">Lucro médio por operação</div>
+            <div style="font-size: 16px; font-weight: 700; color: var(--blue);" id="gr_res_lucro_medio_op">—</div>
+          </div>
+          <div style="background: var(--bg3); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border)">
+            <div style="font-size: 10px; color: var(--text3); text-transform: uppercase; margin-bottom: 4px;">Saldo final estimado</div>
+            <div style="font-size: 16px; font-weight: 700; color: var(--gold);" id="gr_res_saldo_final">—</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
 <!-- ══ FECHAMENTO MENSAL ══ -->
 <div class="page" id="page_fechamento">
   <div class="ph">
@@ -904,6 +1082,7 @@ function showPage(name){
   if(name==='calc_lote')initCalcLote();
   if(name==='fechamento')renderFechamento();
   if(name==='usuarios')renderUsuarios();
+  if(name==='gestao_risco_consistencia')calcularGestaoRisco();
 }
 
 async function loadAll(){
@@ -2018,6 +2197,88 @@ function copyClLote() {
   const lote = document.getElementById('cl_res_lote').textContent;
   navigator.clipboard.writeText(lote);
   toast(`Lote ${lote} copiado para a área de transferência!`);
+}
+
+function calcularGestaoRisco() {
+  const banca = parseFloat(document.getElementById('gr_banca').value) || 0;
+  const riscoPct = (parseFloat(document.getElementById('gr_risco_pct').value) || 0) / 100;
+  const multRisco = parseFloat(document.getElementById('gr_mult_risco').value) || 0;
+  const multRetorno = parseFloat(document.getElementById('gr_mult_retorno').value) || 0;
+  const consistenciaRegra = (parseFloat(document.getElementById('gr_consistencia').value) || 0) / 100;
+  const dias = parseInt(document.getElementById('gr_dias').value) || 0;
+  const qtdAtivos = parseInt(document.getElementById('gr_qtd_ativos').value) || 0;
+  const taxaAcerto = (parseFloat(document.getElementById('gr_taxa_acerto').value) || 0) / 100;
+
+  // 2. Resultados por Operação
+  const retornoPct = riscoPct * multRetorno;
+  const riscoVal = banca * riscoPct * multRisco;
+  const retornoVal = banca * retornoPct * multRetorno;
+  const rrRatio = riscoVal > 0 ? (retornoVal / riscoVal).toFixed(2) : '0.00';
+  const expectativa = (taxaAcerto * retornoVal) - ((1 - taxaAcerto) * riscoVal);
+
+  document.getElementById('gr_res_risco_val').innerText = fmtBRL(riscoVal);
+  document.getElementById('gr_res_retorno_val').innerText = fmtBRL(retornoVal);
+  document.getElementById('gr_res_rr').innerText = `1 : ${rrRatio}`;
+  document.getElementById('gr_res_expectativa').innerText = fmtBRL(expectativa);
+
+  // 3. Resultados do Período
+  const totalOps = dias * qtdAtivos;
+  const opsWin = Math.round(totalOps * taxaAcerto);
+  const opsLoss = totalOps - opsWin;
+  const lucroTotal = expectativa * totalOps;
+  const lucroTotalPct = banca > 0 ? (lucroTotal / banca) * 100 : 0;
+
+  document.getElementById('gr_res_total_ops').innerText = totalOps;
+  document.getElementById('gr_res_ops_win').innerText = opsWin;
+  document.getElementById('gr_res_ops_loss').innerText = opsLoss;
+  document.getElementById('gr_res_lucro_total').innerText = `${fmtBRL(lucroTotal)} (${lucroTotalPct.toFixed(2)}%)`;
+
+  // 4. Checagem da Regra de Consistência
+  const melhorDia = qtdAtivos * retornoVal;
+  const pctMelhorDia = lucroTotal > 0 ? melhorDia / lucroTotal : 0;
+  
+  document.getElementById('gr_res_melhor_dia').innerText = fmtBRL(melhorDia);
+  document.getElementById('gr_res_pct_melhor_dia').innerText = `${(pctMelhorDia * 100).toFixed(2)}%`;
+
+  const grProgressBar = document.getElementById('gr_progress_bar');
+  const grProgressLabel = document.getElementById('gr_progress_label');
+  const grConsistenciaCard = document.getElementById('gr_consistencia_card');
+  const grResStatus = document.getElementById('gr_res_status');
+
+  const pctLimit = consistenciaRegra * 100;
+  const pctActual = pctMelhorDia * 100;
+  grProgressLabel.innerText = `${pctActual.toFixed(1)}% de ${pctLimit.toFixed(1)}%`;
+  
+  const pctFill = Math.min(Math.max((pctActual / (pctLimit || 100)) * 100, 0), 100);
+  grProgressBar.style.width = `${pctFill.toFixed(1)}%`;
+
+  if (pctActual >= pctLimit) {
+    grResStatus.innerText = '⚠ RISCO DE VIOLAR';
+    grResStatus.style.color = 'var(--red)';
+    grProgressBar.style.backgroundColor = 'var(--red)';
+    grConsistenciaCard.style.borderColor = 'var(--red)';
+  } else {
+    grResStatus.innerText = '✓ DENTRO DA REGRA';
+    grResStatus.style.color = 'var(--green)';
+    grProgressBar.style.backgroundColor = 'var(--green)';
+    grConsistenciaCard.style.borderColor = 'var(--border)';
+  }
+
+  // Nº máximo de operações vencedoras seguras por dia
+  let safeWins = 0;
+  if (retornoVal > 0) {
+    safeWins = Math.floor((consistenciaRegra * lucroTotal) / retornoVal);
+  }
+  document.getElementById('gr_res_safe_wins').innerText = safeWins;
+
+  // 5. Média e Metas de Referência
+  const lucroMedioDia = dias > 0 ? lucroTotal / dias : 0;
+  const lucroMedioOp = totalOps > 0 ? lucroTotal / totalOps : 0;
+  const saldoFinal = banca + lucroTotal;
+
+  document.getElementById('gr_res_lucro_medio_dia').innerText = fmtBRL(lucroMedioDia);
+  document.getElementById('gr_res_lucro_medio_op').innerText = fmtBRL(lucroMedioOp);
+  document.getElementById('gr_res_saldo_final').innerText = fmtBRL(saldoFinal);
 }
 
 document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
