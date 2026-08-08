@@ -162,6 +162,7 @@ canvas{display:block;}
   <div>
     <div class="nav-label">Ferramentas</div>
     <button class="nav-btn" onclick="showPage('calc_lote')"><span class="nicon">🧮</span>Cálculo de Lote</button>
+    <button class="nav-btn" onclick="showPage('diario_trader')"><span class="nicon">📓</span>Diário do Trader</button>
   </div>
   <div class="nav-divider"></div>
   <div>
@@ -771,6 +772,228 @@ canvas{display:block;}
   </div>
 </div>
 
+<!-- ══ DIÁRIO DO TRADER ══ -->
+<div class="page" id="page_diario_trader">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Diário do Trader</div>
+      <div class="ph-sub">Registre suas emoções, disciplina e estatísticas operacionais para cruzar com seu desempenho</div>
+    </div>
+  </div>
+
+  <!-- Cruzamento de Dados / Estatísticas Emocionais -->
+  <div class="grid4" style="margin-bottom: 20px; gap: 15px;">
+    <div class="card" style="padding: 15px; border-left: 4px solid var(--green);">
+      <div style="font-size: 11px; color: var(--text3); font-weight: 700; text-transform: uppercase;">🟢 MODO NORMAL</div>
+      <div style="font-size: 20px; font-weight: 700; color: var(--green); margin: 5px 0;" id="dt_stat_normal_winrate">—</div>
+      <div style="font-size: 11px; color: var(--text2);" id="dt_stat_normal_r">—</div>
+    </div>
+    <div class="card" style="padding: 15px; border-left: 4px solid var(--yellow);">
+      <div style="font-size: 11px; color: var(--text3); font-weight: 700; text-transform: uppercase;">🟡 MODO ALERTA</div>
+      <div style="font-size: 20px; font-weight: 700; color: var(--yellow); margin: 5px 0;" id="dt_stat_alerta_winrate">—</div>
+      <div style="font-size: 11px; color: var(--text2);" id="dt_stat_alerta_r">—</div>
+    </div>
+    <div class="card" style="padding: 15px; border-left: 4px solid var(--red);">
+      <div style="font-size: 11px; color: var(--text3); font-weight: 700; text-transform: uppercase;">🔴 MODO FÚRIA</div>
+      <div style="font-size: 20px; font-weight: 700; color: var(--red); margin: 5px 0;" id="dt_stat_furia_loss">—</div>
+      <div style="font-size: 11px; color: var(--text2);" id="dt_stat_furia_r">—</div>
+    </div>
+    <div class="card" style="padding: 15px; border-left: 4px solid var(--blue);">
+      <div style="font-size: 11px; color: var(--text3); font-weight: 700; text-transform: uppercase;">⚫ FORA DO MERCADO</div>
+      <div style="font-size: 20px; font-weight: 700; color: var(--blue); margin: 5px 0;" id="dt_stat_fora_dias">—</div>
+      <div style="font-size: 11px; color: var(--text2);">Dias preservados</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="grid-template-columns: 1fr 420px; gap: 20px; align-items: start;">
+    
+    <!-- Histórico de Registros -->
+    <div>
+      <div style="font-weight: 700; font-size: 14px; margin-bottom: 12px; color: var(--gold); display: flex; justify-content: space-between; align-items: center;">
+        <span>HISTÓRICO DO DIÁRIO</span>
+        <span id="dt_total_registros" style="font-size: 12px; color: var(--text3); font-weight: normal;">0 registros</span>
+      </div>
+      
+      <div id="diario_lista_container" style="display: flex; flex-direction: column; gap: 15px;">
+        <!-- Registros serão inseridos dinamicamente aqui -->
+        <div class="card" style="padding: 30px; text-align: center; color: var(--text3);">
+          📓 Nenhum registro no diário ainda. Adicione o seu primeiro registro ao lado.
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulário de Novo Registro -->
+    <div class="card" style="padding: 20px;">
+      <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--gold);">
+        ✍️ NOVO REGISTRO DIÁRIO
+      </div>
+      
+      <form id="diario_form" onsubmit="salvarRegistroDiario(event)" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="grid2" style="margin-bottom:0; gap:10px;">
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Data</label>
+            <input type="date" id="dt_data" required style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Modo do Trader</label>
+            <select id="dt_modo" required style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="🟢 NORMAL">🟢 NORMAL — executando o plano</option>
+              <option value="🟡 ALERTA">🟡 ALERTA — ansiedade/FOMO/cansaço</option>
+              <option value="🔴 FÚRIA">🔴 FÚRIA — revenge/overtrade/quebra</option>
+              <option value="⚫ FORA DO MERCADO">⚫ FORA DO MERCADO — não operar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-bottom:0; gap:10px;">
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Estado</label>
+            <select id="dt_estado" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="🟢 Calmo">🟢 Calmo</option>
+              <option value="🔵 Confiante">🔵 Confiante</option>
+              <option value="🟡 Ansioso">🟡 Ansioso</option>
+              <option value="🟠 Cansado">🟠 Cansado</option>
+              <option value="🔴 Nervoso">🔴 Nervoso</option>
+              <option value="🔴 Dia de Fúria">🔴 Dia de Fúria</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Disciplina</label>
+            <select id="dt_disciplina" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="✅ Seguiu plano">✅ Seguiu plano</option>
+              <option value="❌ Quebrou regra">❌ Quebrou regra</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-bottom:0; gap:10px;">
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Ativo</label>
+            <input type="text" id="dt_ativo" placeholder="Ex: XAUUSD, NASDAQ" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Setup</label>
+            <input type="text" id="dt_setup" placeholder="Ex: Abertura Ásia" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-bottom:0; gap:10px;">
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Resultado</label>
+            <select id="dt_resultado" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="TP">TP (Gain)</option>
+              <option value="SL">SL (Loss)</option>
+              <option value="Break Even">Break Even</option>
+              <option value="Nenhuma">Nenhuma Op</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">R Múltiplo</label>
+            <input type="number" id="dt_rmult" value="0" step="0.1" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">R:R</label>
+            <input type="text" id="dt_rr" placeholder="Ex: 2:1" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-bottom:0; gap:10px;">
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Entrada</label>
+            <select id="dt_entrada" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Conforme plano">Conforme plano</option>
+              <option value="Antecipada">Antecipada</option>
+              <option value="Atrasada">Atrasada</option>
+              <option value="Contra tendência">Contra tendência</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Gestão</label>
+            <select id="dt_gestao" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Conforme plano">Conforme plano</option>
+              <option value="Moveu SL">Moveu SL</option>
+              <option value="Saiu antes">Saiu antes</option>
+              <option value="Sem Stop">Sem Stop</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Operação</label>
+            <select id="dt_operacao" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="1ª">1ª do dia</option>
+              <option value="2ª">2ª do dia</option>
+              <option value="3ª">3ª do dia</option>
+              <option value="4ª ou mais">4ª ou mais</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:6px; margin: 5px 0;">
+          <div class="field" style="text-align:center;">
+            <label style="font-size:9px; color:var(--text3); font-weight:700; display:block; margin-bottom:4px;">FOMO</label>
+            <select id="dt_fomo" style="width:100%; font-size:11px; padding:4px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+          <div class="field" style="text-align:center;">
+            <label style="font-size:9px; color:var(--text3); font-weight:700; display:block; margin-bottom:4px;">REVENGE</label>
+            <select id="dt_revenge" style="width:100%; font-size:11px; padding:4px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+          <div class="field" style="text-align:center;">
+            <label style="font-size:9px; color:var(--text3); font-weight:700; display:block; margin-bottom:4px;">OVERTRADE</label>
+            <select id="dt_overtrade" style="width:100%; font-size:11px; padding:4px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+          <div class="field" style="text-align:center;">
+            <label style="font-size:9px; color:var(--text3); font-weight:700; display:block; margin-bottom:4px;">MOVEU SL</label>
+            <select id="dt_moveu_sl" style="width:100%; font-size:11px; padding:4px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+          <div class="field" style="text-align:center;">
+            <label style="font-size:9px; color:var(--text3); font-weight:700; display:block; margin-bottom:4px;">SAIU ANTES</label>
+            <select id="dt_saiu_antes" style="width:100%; font-size:11px; padding:4px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Nota da Operação (0 a 10)</label>
+          <select id="dt_nota" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+            <option value="10">10/10 — Perfeito</option>
+            <option value="9">9/10</option>
+            <option value="8">8/10</option>
+            <option value="7">7/10</option>
+            <option value="6">6/10</option>
+            <option value="5">5/10 — Erro leve</option>
+            <option value="4">4/10</option>
+            <option value="3">3/10</option>
+            <option value="2">2/10 — Indisciplinado</option>
+            <option value="1">1/10</option>
+            <option value="0">0/10 — Dia de Fúria</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Observações / Lições aprendidas</label>
+          <textarea id="dt_obs" rows="3" placeholder="O que aconteceu hoje? Como se sentiu?" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); resize:vertical; font-family:inherit; font-size:12px;"></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%; padding:10px; margin-top:5px; font-weight:700;">+ Salvar no Diário</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
 <!-- ══ FECHAMENTO MENSAL ══ -->
 <div class="page" id="page_fechamento">
   <div class="ph">
@@ -1086,6 +1309,9 @@ function showPage(name){
   if(name==='gestao_risco_consistencia') {
     carregarConfigRisco();
     calcularGestaoRisco();
+  }
+  if(name==='diario_trader') {
+    initDiario();
   }
 }
 
@@ -2317,6 +2543,233 @@ function calcularGestaoRisco() {
   document.getElementById('gr_res_lucro_medio_dia').innerText = fmtBRL(lucroMedioDia);
   document.getElementById('gr_res_lucro_medio_op').innerText = fmtBRL(lucroMedioOp);
   document.getElementById('gr_res_saldo_final').innerText = fmtBRL(saldoFinal);
+}
+
+// ── DIÁRIO DO TRADER LOGIC ─────────────────────────────────────────────
+async function initDiario() {
+  document.getElementById('dt_data').value = today();
+  try {
+    const entries = await api('/api/diario');
+    renderDiarioLista(entries);
+    calcularDiarioStats(entries);
+  } catch (e) {
+    console.error(e);
+    toast('Erro ao carregar diário.');
+  }
+}
+
+async function salvarRegistroDiario(e) {
+  e.preventDefault();
+  const d = {
+    data_diario: document.getElementById('dt_data').value,
+    modo_trader: document.getElementById('dt_modo').value,
+    estado: document.getElementById('dt_estado').value,
+    disciplina: document.getElementById('dt_disciplina').value,
+    ativo: document.getElementById('dt_ativo').value.trim() || '—',
+    setup: document.getElementById('dt_setup').value.trim() || '—',
+    resultado: document.getElementById('dt_resultado').value,
+    r_multiplo: parseFloat(document.getElementById('dt_rmult').value) || 0,
+    rr_ratio: document.getElementById('dt_rr').value.trim() || '—',
+    entrada: document.getElementById('dt_entrada').value,
+    gestao: document.getElementById('dt_gestao').value,
+    operacao: document.getElementById('dt_operacao').value,
+    fomo: document.getElementById('dt_fomo').value,
+    revenge: document.getElementById('dt_revenge').value,
+    overtrade: document.getElementById('dt_overtrade').value,
+    moveu_sl: document.getElementById('dt_moveu_sl').value,
+    saiu_antes: document.getElementById('dt_saiu_antes').value,
+    nota: parseInt(document.getElementById('dt_nota').value) || 10,
+    obs: document.getElementById('dt_obs').value.trim()
+  };
+
+  try {
+    const res = await api('/api/diario', {
+      method: 'POST',
+      body: JSON.stringify(d)
+    });
+    if (res.success) {
+      toast('Registro salvo com sucesso!');
+      document.getElementById('dt_ativo').value = '';
+      document.getElementById('dt_setup').value = '';
+      document.getElementById('dt_rmult').value = '0';
+      document.getElementById('dt_rr').value = '';
+      document.getElementById('dt_obs').value = '';
+      initDiario();
+    } else {
+      toast('Erro ao salvar registro: ' + (res.error || 'Desconhecido'));
+    }
+  } catch (err) {
+    console.error(err);
+    toast('Erro de rede ao salvar registro.');
+  }
+}
+
+async function deletarRegistroDiario(id) {
+  if (!confirm('Deseja realmente excluir este registro do diário?')) return;
+  try {
+    const res = await api(`/api/diario/${id}`, { method: 'DELETE' });
+    if (res.success) {
+      toast('Registro excluído!');
+      initDiario();
+    } else {
+      toast('Erro ao excluir: ' + (res.error || 'Desconhecido'));
+    }
+  } catch (e) {
+    console.error(e);
+    toast('Erro de rede ao excluir.');
+  }
+}
+
+function renderDiarioLista(entries) {
+  const container = document.getElementById('diario_lista_container');
+  const totalLabel = document.getElementById('dt_total_registros');
+  totalLabel.innerText = `${entries.length} registro${entries.length !== 1 ? 's' : ''}`;
+
+  if (!entries || entries.length === 0) {
+    container.innerHTML = `
+      <div class="card" style="padding: 30px; text-align: center; color: var(--text3);">
+        📓 Nenhum registro no diário ainda. Adicione o seu primeiro registro ao lado.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = entries.map(entry => {
+    let modeColor = 'var(--green)';
+    if (entry.modo_trader.includes('ALERTA')) modeColor = 'var(--yellow)';
+    else if (entry.modo_trader.includes('FÚRIA')) modeColor = 'var(--red)';
+    else if (entry.modo_trader.includes('FORA')) modeColor = 'var(--blue)';
+
+    const resultColor = entry.resultado === 'TP' ? 'var(--green)' : (entry.resultado === 'SL' ? 'var(--red)' : 'var(--text2)');
+
+    return `
+      <div class="card" style="padding: 16px; border-top: 3px solid ${modeColor}; position: relative;">
+        <!-- Cabeçalho -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div>
+            <span style="font-size:12px; font-weight:700; color:var(--text);">${fmtDate(entry.data_diario)}</span>
+            <span style="margin-left:8px; font-size:11px; padding:2px 6px; border-radius:10px; background:rgba(255,255,255,0.05); color:var(--text2); border: 1px solid var(--border); font-weight:600;">
+              ${entry.modo_trader}
+            </span>
+          </div>
+          <button onclick="deletarRegistroDiario(${entry.id})" style="background:none; border:none; color:var(--text3); font-size:14px; cursor:pointer; padding:2px;" title="Excluir registro">✕</button>
+        </div>
+
+        <!-- Info principal -->
+        <div class="grid4" style="margin-bottom:10px; gap:10px; background:rgba(0,0,0,0.1); padding:8px 12px; border-radius:var(--radius-sm); border:1px solid var(--border)">
+          <div>
+            <div style="font-size:10px; color:var(--text3);">Ativo / Setup</div>
+            <div style="font-size:12px; font-weight:700;">${entry.ativo} <span style="font-weight:normal;color:var(--text3)">(${entry.setup})</span></div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--text3);">Resultado / R</div>
+            <div style="font-size:12px; font-weight:700; color:${resultColor}">${entry.resultado} <span style="font-weight:600;">(${entry.r_multiplo >= 0 ? '+' : ''}${entry.r_multiplo}R)</span></div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--text3);">R:R / Nota</div>
+            <div style="font-size:12px; font-weight:700; color:var(--yellow)">${entry.rr_ratio} <span style="color:var(--text2)">(${entry.nota}/10)</span></div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--text3);">Estado / Disciplina</div>
+            <div style="font-size:11px; font-weight:600; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${entry.estado} <span style="font-size:9px; font-weight:normal; color:var(--text3)">(${entry.disciplina})</span></div>
+          </div>
+        </div>
+
+        <!-- Checklist de gatilhos -->
+        <div style="display:flex; flex-wrap:wrap; gap:6px 12px; font-size:11px; color:var(--text2); margin-bottom:8px; border-bottom:1px dashed var(--border); padding-bottom:8px;">
+          <div><strong>Entrada:</strong> ${entry.entrada}</div>
+          <div><strong>Gestão:</strong> ${entry.gestao}</div>
+          <div><strong>Op:</strong> ${entry.operacao}</div>
+          <div><strong>FOMO:</strong> <span style="color:${entry.fomo === 'Sim' ? 'var(--red)' : 'var(--green)'}">${entry.fomo}</span></div>
+          <div><strong>Revenge:</strong> <span style="color:${entry.revenge === 'Sim' ? 'var(--red)' : 'var(--green)'}">${entry.revenge}</span></div>
+          <div><strong>Overtrade:</strong> <span style="color:${entry.overtrade === 'Sim' ? 'var(--red)' : 'var(--green)'}">${entry.overtrade}</span></div>
+          <div><strong>Moveu SL:</strong> <span style="color:${entry.moveu_sl === 'Sim' ? 'var(--red)' : 'var(--green)'}">${entry.moveu_sl}</span></div>
+          <div><strong>Saiu Antes:</strong> <span style="color:${entry.saiu_antes === 'Sim' ? 'var(--yellow)' : 'var(--green)'}">${entry.saiu_antes}</span></div>
+        </div>
+
+        <!-- Observações -->
+        ${entry.obs ? `<div style="font-size:11px; color:var(--text3); font-style:italic; line-height:1.4;">💭 ${entry.obs}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function calcularDiarioStats(entries) {
+  const stats = {
+    normal: { win: 0, loss: 0, total: 0, rSum: 0 },
+    alerta: { win: 0, loss: 0, total: 0, rSum: 0 },
+    furia: { win: 0, loss: 0, total: 0, rSum: 0, negativeR: 0 },
+    fora: 0
+  };
+
+  entries.forEach(entry => {
+    const r = entry.r_multiplo || 0;
+    const isWin = entry.resultado === 'TP';
+    const isLoss = entry.resultado === 'SL';
+
+    if (entry.modo_trader.includes('NORMAL')) {
+      stats.normal.total++;
+      stats.normal.rSum += r;
+      if (isWin) stats.normal.win++;
+      if (isLoss) stats.normal.loss++;
+    } else if (entry.modo_trader.includes('ALERTA')) {
+      stats.alerta.total++;
+      stats.alerta.rSum += r;
+      if (isWin) stats.alerta.win++;
+      if (isLoss) stats.alerta.loss++;
+    } else if (entry.modo_trader.includes('FÚRIA')) {
+      stats.furia.total++;
+      stats.furia.rSum += r;
+      if (r < 0) stats.furia.negativeR += r;
+      if (isWin) stats.furia.win++;
+      if (isLoss) stats.furia.loss++;
+    } else if (entry.modo_trader.includes('FORA')) {
+      stats.fora++;
+    }
+  });
+
+  // MODO NORMAL
+  const normalWinrateEl = document.getElementById('dt_stat_normal_winrate');
+  const normalREl = document.getElementById('dt_stat_normal_r');
+  if (stats.normal.total > 0) {
+    const totalTrades = stats.normal.win + stats.normal.loss;
+    const winrate = totalTrades > 0 ? (stats.normal.win / totalTrades) * 100 : 0;
+    const avgR = stats.normal.rSum / stats.normal.total;
+    normalWinrateEl.innerText = `${winrate.toFixed(1)}% WR`;
+    normalREl.innerText = `R Médio: ${avgR >= 0 ? '+' : ''}${avgR.toFixed(2)}R (${stats.normal.total} ops)`;
+  } else {
+    normalWinrateEl.innerText = '—';
+    normalREl.innerText = 'Nenhuma operação';
+  }
+
+  // MODO ALERTA
+  const alertaWinrateEl = document.getElementById('dt_stat_alerta_winrate');
+  const alertaREl = document.getElementById('dt_stat_alerta_r');
+  if (stats.alerta.total > 0) {
+    const totalTrades = stats.alerta.win + stats.alerta.loss;
+    const winrate = totalTrades > 0 ? (stats.alerta.win / totalTrades) * 100 : 0;
+    const avgR = stats.alerta.rSum / stats.alerta.total;
+    alertaWinrateEl.innerText = `${winrate.toFixed(1)}% WR`;
+    alertaREl.innerText = `R Médio: ${avgR >= 0 ? '+' : ''}${avgR.toFixed(2)}R (${stats.alerta.total} ops)`;
+  } else {
+    alertaWinrateEl.innerText = '—';
+    alertaREl.innerText = 'Nenhuma operação';
+  }
+
+  // MODO FÚRIA
+  const furiaLossEl = document.getElementById('dt_stat_furia_loss');
+  const furiaREl = document.getElementById('dt_stat_furia_r');
+  if (stats.furia.total > 0) {
+    const avgR = stats.furia.rSum / stats.furia.total;
+    furiaLossEl.innerText = `${stats.furia.negativeR.toFixed(1)}R Perda`;
+    furiaREl.innerText = `R Médio: ${avgR >= 0 ? '+' : ''}${avgR.toFixed(2)}R (${stats.furia.total} ops)`;
+  } else {
+    furiaLossEl.innerText = '—';
+    furiaREl.innerText = 'Nenhuma operação';
+  }
+
+  // MODO FORA DO MERCADO
+  document.getElementById('dt_stat_fora_dias').innerText = `${stats.fora} dia${stats.fora !== 1 ? 's' : ''}`;
 }
 
 document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));

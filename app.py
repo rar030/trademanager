@@ -266,6 +266,30 @@ def init_db():
             valor REAL NOT NULL,
             data TEXT NOT NULL,
             criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS diario_trader (
+            id SERIAL PRIMARY KEY,
+            usuario TEXT,
+            data_diario TEXT NOT NULL,
+            modo_trader TEXT NOT NULL,
+            estado TEXT,
+            disciplina TEXT,
+            ativo TEXT,
+            setup TEXT,
+            resultado TEXT,
+            r_multiplo REAL NOT NULL DEFAULT 0,
+            rr_ratio TEXT,
+            entrada TEXT,
+            gestao TEXT,
+            operacao TEXT,
+            fomo TEXT,
+            revenge TEXT,
+            overtrade TEXT,
+            moveu_sl TEXT,
+            saiu_antes TEXT,
+            nota INTEGER DEFAULT 10,
+            obs TEXT,
+            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
     else:
         db.execute("""CREATE TABLE IF NOT EXISTS backtests (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -308,6 +332,30 @@ def init_db():
             descricao TEXT NOT NULL,
             valor REAL NOT NULL,
             data TEXT NOT NULL,
+            criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS diario_trader (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            usuario TEXT,
+            data_diario TEXT NOT NULL,
+            modo_trader TEXT NOT NULL,
+            estado TEXT,
+            disciplina TEXT,
+            ativo TEXT,
+            setup TEXT,
+            resultado TEXT,
+            r_multiplo REAL NOT NULL DEFAULT 0,
+            rr_ratio TEXT,
+            entrada TEXT,
+            gestao TEXT,
+            operacao TEXT,
+            fomo TEXT,
+            revenge TEXT,
+            overtrade TEXT,
+            moveu_sl TEXT,
+            saiu_antes TEXT,
+            nota INTEGER DEFAULT 10,
+            obs TEXT,
             criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
             
     ensure_columns(db)
@@ -734,6 +782,61 @@ def current_session():
         "user": session.get("user"),
         "role": session.get("role")
     })
+
+# ── DIÁRIO DO TRADER ──────────────────────────────────────────────────
+@app.route("/api/diario", methods=["GET"])
+def diario_listar():
+    if "user" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    rows = get_db().execute("SELECT * FROM diario_trader WHERE usuario = ? ORDER BY data_diario DESC, id DESC", (session["user"],)).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+@app.route("/api/diario", methods=["POST"])
+def diario_criar():
+    if "user" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    d = request.get_json()
+    db = get_db()
+    db.execute("""INSERT INTO diario_trader (
+        usuario, data_diario, modo_trader, estado, disciplina, ativo, setup, resultado, r_multiplo, rr_ratio, entrada, gestao, operacao, fomo, revenge, overtrade, moveu_sl, saiu_antes, nota, obs
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+        session["user"],
+        d["data_diario"],
+        d["modo_trader"],
+        d.get("estado"),
+        d.get("disciplina"),
+        d.get("ativo"),
+        d.get("setup"),
+        d.get("resultado"),
+        float(d.get("r_multiplo") or 0),
+        d.get("rr_ratio"),
+        d.get("entrada"),
+        d.get("gestao"),
+        d.get("operacao"),
+        d.get("fomo"),
+        d.get("revenge"),
+        d.get("overtrade"),
+        d.get("moveu_sl"),
+        d.get("saiu_antes"),
+        int(d.get("nota") or 10),
+        d.get("obs")
+    ))
+    db.commit()
+    return jsonify({"success": True})
+
+@app.route("/api/diario/<int:did>", methods=["DELETE"])
+def diario_deletar(did):
+    if "user" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    db = get_db()
+    row = db.execute("SELECT * FROM diario_trader WHERE id = ?", (did,)).fetchone()
+    if not row:
+        return jsonify({"error": "Not found"}), 404
+    if row["usuario"] != session["user"] and session.get("role") != "admin":
+        return jsonify({"error": "Forbidden"}), 403
+    db.execute("DELETE FROM diario_trader WHERE id = ?", (did,))
+    db.commit()
+    return jsonify({"success": True})
 
 if __name__ == "__main__":
     init_db()
