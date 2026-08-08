@@ -332,6 +332,20 @@ canvas{display:block;}
     </div>
   </div>
 
+  <!-- Filtro de Período -->
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 20px;margin-bottom:14px;display:flex;align-items:center;gap:15px;flex-wrap:wrap;">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3)">Filtrar Período:</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <label style="font-size:11px;color:var(--text2)">De:</label>
+      <input type="date" id="cg_filtro_de" onchange="renderContasConsolidado()" style="padding:4px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:11px;border-color:var(--border);">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <label style="font-size:11px;color:var(--text2)">Até:</label>
+      <input type="date" id="cg_filtro_ate" onchange="renderContasConsolidado()" style="padding:4px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:11px;border-color:var(--border);">
+    </div>
+    <button class="btn-primary" onclick="limparFiltroPeriodoConsolidado()" style="padding:4px 8px;font-size:11px;background:none;border:1px solid var(--border);color:var(--text2);cursor:pointer;">Limpar</button>
+  </div>
+
   <!-- Resumo Consolidado (Estilo Dashboard de Referência) -->
   <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -869,11 +883,22 @@ canvas{display:block;}
         <div class="grid2" style="margin-bottom:0; gap:10px;">
           <div class="field">
             <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Ativo</label>
-            <input type="text" id="dt_ativo" placeholder="Ex: XAUUSD, NASDAQ" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+            <select id="dt_ativo" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="XAUUSD">XAUUSD</option>
+              <option value="NASDAQ">NASDAQ</option>
+              <option value="US30">US30</option>
+            </select>
           </div>
           <div class="field">
             <label style="font-weight:600; font-size:11px; margin-bottom:4px; display:block; color:var(--text2)">Setup</label>
-            <input type="text" id="dt_setup" placeholder="Ex: Abertura Ásia" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+            <select id="dt_setup" style="width:100%; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text)">
+              <option value="Abertura Frankfurt">Abertura Frankfurt</option>
+              <option value="Abertura Londres">Abertura Londres</option>
+              <option value="Abertura Nova York">Abertura Nova York</option>
+              <option value="Abertura Ásia">Abertura Ásia</option>
+              <option value="Abertura de Domingo">Abertura de Domingo</option>
+              <option value="Outro Setup / Padrão">Outro Setup / Padrão</option>
+            </select>
           </div>
         </div>
 
@@ -2565,8 +2590,8 @@ async function salvarRegistroDiario(e) {
     modo_trader: document.getElementById('dt_modo').value,
     estado: document.getElementById('dt_estado').value,
     disciplina: document.getElementById('dt_disciplina').value,
-    ativo: document.getElementById('dt_ativo').value.trim() || '—',
-    setup: document.getElementById('dt_setup').value.trim() || '—',
+    ativo: document.getElementById('dt_ativo').value,
+    setup: document.getElementById('dt_setup').value,
     resultado: document.getElementById('dt_resultado').value,
     r_multiplo: parseFloat(document.getElementById('dt_rmult').value) || 0,
     rr_ratio: document.getElementById('dt_rr').value.trim() || '—',
@@ -2589,8 +2614,8 @@ async function salvarRegistroDiario(e) {
     });
     if (res.success) {
       toast('Registro salvo com sucesso!');
-      document.getElementById('dt_ativo').value = '';
-      document.getElementById('dt_setup').value = '';
+      document.getElementById('dt_ativo').selectedIndex = 0;
+      document.getElementById('dt_setup').selectedIndex = 0;
       document.getElementById('dt_rmult').value = '0';
       document.getElementById('dt_rr').value = '';
       document.getElementById('dt_obs').value = '';
@@ -2960,13 +2985,29 @@ function onMoContaSelectChange() {
   if (sel && sel.value) currentContaId = parseInt(sel.value);
 }
 
+function limparFiltroPeriodoConsolidado() {
+  document.getElementById('cg_filtro_de').value = '';
+  document.getElementById('cg_filtro_ate').value = '';
+  renderContasConsolidado();
+}
+
 async function renderContasConsolidado() {
   ALL_OPS = await api('/api/operacoes');
+
+  const filtroDe = document.getElementById('cg_filtro_de').value;
+  const filtroAte = document.getElementById('cg_filtro_ate').value;
+  let opsFiltradas = ALL_OPS;
+  if (filtroDe) {
+    opsFiltradas = opsFiltradas.filter(o => o.dt_operacao >= filtroDe);
+  }
+  if (filtroAte) {
+    opsFiltradas = opsFiltradas.filter(o => o.dt_operacao <= filtroAte);
+  }
 
   const capInicialTotal = CONTAS.reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
 
   const porDia = {};
-  ALL_OPS.forEach(o => {
+  opsFiltradas.forEach(o => {
     const d = o.dt_operacao;
     if (!d) return;
     if (!porDia[d]) {
@@ -2992,10 +3033,10 @@ async function renderContasConsolidado() {
   const diasSorted = Object.keys(porDia).sort();
   const diasList = diasSorted.map(d => porDia[d]);
 
-  const totalOps = ALL_OPS.length;
-  const winsTotal = ALL_OPS.filter(o => liq(o) > 0).length;
+  const totalOps = opsFiltradas.length;
+  const winsTotal = opsFiltradas.filter(o => liq(o) > 0).length;
   const winRateGlobal = totalOps > 0 ? (winsTotal / totalOps) * 100 : 0;
-  const lucroTotal = ALL_OPS.reduce((s, o) => s + liq(o), 0);
+  const lucroTotal = opsFiltradas.reduce((s, o) => s + liq(o), 0);
   const capitalAtual = capInicialTotal + lucroTotal;
   const pctTotal = capInicialTotal > 0 ? (lucroTotal / capInicialTotal) * 100 : 0;
 
@@ -3066,7 +3107,7 @@ async function renderContasConsolidado() {
     contasBarsEl.innerHTML = '<div class="tbl-empty">Nenhuma conta cadastrada.</div>';
   } else {
     const contasData = CONTAS.map(c => {
-      const cOps = ALL_OPS.filter(o => o.conta_id === c.id);
+      const cOps = opsFiltradas.filter(o => o.conta_id === c.id);
       const cLucro = cOps.reduce((s, o) => s + liq(o), 0);
       const cWins = cOps.filter(o => liq(o) > 0).length;
       const cWr = cOps.length ? (cWins / cOps.length) * 100 : 0;
