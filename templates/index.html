@@ -1163,46 +1163,53 @@ canvas{display:block;}
   </div>
 </div>
 
-<!-- MODAL OPERAÇÃO -->
+<!-- MODAL OPERAÇÃO / LANÇAMENTO -->
 <div class="modal-overlay" id="modal_op">
   <div class="modal">
     <div class="modal-title" id="modal_op_title">Lançar operação</div>
     <input type="hidden" id="mo_edit_id">
+    <div class="field" style="margin-bottom:12px">
+      <label style="font-weight:600">Tipo de Lançamento *</label>
+      <select id="mo_tipo" onchange="onMoTipoChange()" style="width:100%;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-weight:600">
+        <option value="trade">📈 Operação de Trade (Compra / Venda)</option>
+        <option value="saque">💸 Saque / Retirada de Lucro (Payout)</option>
+      </select>
+    </div>
     <div class="field" id="mo_conta_wrapper" style="display:none;margin-bottom:12px">
       <label>Conta de Mesa *</label>
       <select id="mo_conta_select" onchange="onMoContaSelectChange()"></select>
     </div>
     <div class="fields" style="margin-bottom:12px">
       <div class="field"><label>Data *</label><input type="date" id="mo_data"></div>
-      <div class="field"><label>Horário de abertura</label><input type="time" id="mo_hora"></div>
+      <div class="field mo-trade-field"><label>Horário de abertura</label><input type="time" id="mo_hora"></div>
     </div>
-    <div class="fields-3" style="margin-bottom:12px">
+    <div class="fields-3 mo-trade-field" style="margin-bottom:12px">
       <div class="field"><label>Paridade *</label><input type="text" id="mo_par" placeholder="XAUUSD"></div>
       <div class="field"><label>Direção *</label><select id="mo_dir"><option value="Compra">Compra (BUY)</option><option value="Venda">Venda (SELL)</option></select></div>
       <div class="field"><label>Timeframe</label><select id="mo_tf"><option value="">—</option><option value="M1">M1</option><option value="M5">M5</option><option value="M15">M15</option><option value="M30">M30</option><option value="H1">H1</option><option value="H4">H4</option><option value="D1">D1</option></select></div>
     </div>
     <div class="fields" style="margin-bottom:12px">
-      <div class="field"><label>PnL bruto ($) *<span style="font-size:10px;color:var(--text3)"> positivo=lucro, negativo=perda</span></label><input type="number" id="mo_resultado" placeholder="-250.00 ou 400.00" step="0.01" oninput="calcLiquido()"></div>
-      <div class="field"><label>Comissão ($)<span style="font-size:10px;color:var(--text3)"> total desta op.</span></label><input type="number" id="mo_comissao" placeholder="1.50" step="0.01" oninput="calcLiquido()"></div>
+      <div class="field"><label id="mo_label_resultado">PnL bruto ($) *<span style="font-size:10px;color:var(--text3)"> positivo=lucro, negativo=perda</span></label><input type="number" id="mo_resultado" placeholder="-250.00 ou 400.00" step="0.01" oninput="calcLiquido()"></div>
+      <div class="field mo-trade-field"><label>Comissão ($)<span style="font-size:10px;color:var(--text3)"> total desta op.</span></label><input type="number" id="mo_comissao" placeholder="1.50" step="0.01" oninput="calcLiquido()"></div>
     </div>
     <!-- Preview líquido -->
     <div id="mo_liquido_preview" style="display:none;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:12px;font-size:13px;">
       Resultado líquido: <strong id="mo_liquido_val" style="font-size:16px"></strong>
       <span style="color:var(--text3);font-size:11px" id="mo_liquido_det"></span>
     </div>
-    <div class="fields" style="margin-bottom:12px">
+    <div class="fields mo-trade-field" style="margin-bottom:12px">
       <div class="field"><label>Setup / Estratégia</label><input type="text" id="mo_setup" placeholder="Ex: OB M15, FVG, BOS..."></div>
       <div class="field"><label>Ticket #</label><input type="text" id="mo_ticket" placeholder="Nº do ticket"></div>
     </div>
-    <div class="fields-4" style="margin-bottom:12px">
+    <div class="fields-4 mo-trade-field" style="margin-bottom:12px">
       <div class="field"><label>Lots</label><input type="number" id="mo_lots" placeholder="0.10" step="0.01"></div>
       <div class="field"><label>SL</label><input type="number" id="mo_sl" placeholder="0" step="0.01"></div>
       <div class="field"><label>TP</label><input type="number" id="mo_tp" placeholder="0" step="0.01"></div>
       <div class="field"><label>Duração</label><input type="text" id="mo_duracao" placeholder="13m 47s"></div>
     </div>
-    <div class="field" style="margin-bottom:16px"><label>Observação</label><textarea id="mo_obs" placeholder="Notas sobre a operação..."></textarea></div>
+    <div class="field" style="margin-bottom:16px"><label>Observação / Notas do Saque</label><textarea id="mo_obs" placeholder="Notas sobre a operação ou payout..."></textarea></div>
     <div class="btn-row">
-      <button class="btn-primary" onclick="salvarOp()">Salvar operação</button>
+      <button class="btn-primary" onclick="salvarOp()">Salvar lançamento</button>
       <button class="btn-secondary" onclick="fecharModal('modal_op')">Cancelar</button>
     </div>
   </div>
@@ -1815,38 +1822,45 @@ function renderContaDash(){
   const ops=(OPS[currentContaId]||[]);
   const comPadrao=conta.comissao_padrao||0;
 
+  const tradeOps = ops.filter(o => o.tipo !== 'saque' && o.direcao !== 'Saque');
+  const saqueOps = ops.filter(o => o.tipo === 'saque' || o.direcao === 'Saque');
+
   document.getElementById('cd_title').textContent=conta.nome;
   document.getElementById('cd_sub').textContent=`${conta.corretora||'Mesa proprietária'} · ${fmtBRL(conta.valor)} · Início: ${conta.dt_inicio?fmtDate(conta.dt_inicio):'—'}`;
 
-  // Cálculos com comissão
-  const lucrosBrutos=ops.map(o=>o.resultado);
-  const comissoes=ops.map(o=>Math.abs(o.comissao||0));
-  const lucrosLiq=ops.map((o,i)=>lucrosBrutos[i]-comissoes[i]);
+  // Cálculos com comissão (apenas operações de trade)
+  const lucrosBrutos=tradeOps.map(o=>o.resultado);
+  const comissoes=tradeOps.map(o=>Math.abs(o.comissao||0));
+  const lucrosLiq=tradeOps.map((o,i)=>lucrosBrutos[i]-comissoes[i]);
   const lucroTotalBruto=lucrosBrutos.reduce((a,b)=>a+b,0);
   const totalComissoes=comissoes.reduce((a,b)=>a+b,0);
   const lucroTotalLiq=lucrosLiq.reduce((a,b)=>a+b,0);
-  const saldoAtual=conta.valor+lucroTotalLiq;
+
+  // Total Saques / Retiradas (Payouts)
+  const totalSaques=saqueOps.reduce((s,o)=>s+Math.abs(o.resultado),0);
+
+  const saldoAtual=conta.valor+lucroTotalLiq-totalSaques;
   const retTotal=(lucroTotalLiq/conta.valor)*100;
 
-  // DD usando resultado líquido
+  // DD usando resultado líquido (ignora saques)
   const ddTotalUsado=lucroTotalLiq<0?Math.abs(lucroTotalLiq/conta.valor)*100:0;
   const metaValor=conta.valor*(conta.meta_lucro/100);
   const ddTotalMax=conta.valor*(conta.dd_total/100);
   const ddDiarioMax=conta.valor*(conta.dd_diario/100);
 
   const todayStr=today();
-  const opsHoje=ops.filter(o=>o.dt_operacao===todayStr);
-  const lucroHojeLiq=opsHoje.reduce((s,o)=>s+liq(o),0);
+  const tradeOpsHoje=tradeOps.filter(o=>o.dt_operacao===todayStr);
+  const lucroHojeLiq=tradeOpsHoje.reduce((s,o)=>s+liq(o),0);
   const ddHojeUsado=lucroHojeLiq<0?Math.abs(lucroHojeLiq/conta.valor)*100:0;
 
-  const winOps=ops.filter(o=>liq(o)>0);const lossOps=ops.filter(o=>liq(o)<0);
-  const acerto=ops.length>0?(winOps.length/ops.length)*100:0;
+  const winOps=tradeOps.filter(o=>liq(o)>0);const lossOps=tradeOps.filter(o=>liq(o)<0);
+  const acerto=tradeOps.length>0?(winOps.length/tradeOps.length)*100:0;
 
   // Info comissão
   const comEl=document.getElementById('cd_comissao_info');
-  if(totalComissoes>0){
+  if(totalComissoes>0 || totalSaques>0){
     comEl.style.display='block';
-    comEl.textContent=`💰 Total de comissões pagas: ${fmtBRL(totalComissoes)} · PnL bruto: ${fmtBRL(lucroTotalBruto)} · Resultado líquido: ${fmtBRL(lucroTotalLiq)}`;
+    comEl.textContent=`💰 Total comissões: ${fmtBRL(totalComissoes)} · PnL bruto trade: ${fmtBRL(lucroTotalBruto)} · Líquido trade: ${fmtBRL(lucroTotalLiq)}${totalSaques>0 ? ` · Total Sacado (Payouts): ${fmtBRL(totalSaques)}` : ''}`;
   } else comEl.style.display='none';
 
   // Alerta DD
@@ -1859,9 +1873,9 @@ function renderContaDash(){
   // KPIs (usando líquido)
   document.getElementById('cd_kpis').innerHTML=`
     <div class="metric"><div class="mlabel">Saldo líquido</div><div class="mval">${fmtBRL(saldoAtual)}</div><div class="msub" style="color:${rc(lucroTotalLiq)}">${lucroTotalLiq>=0?'+':''}${fmtBRL(lucroTotalLiq)} (${lucroTotalLiq>=0?'+':''}${pct(retTotal)})</div></div>
-    <div class="metric"><div class="mlabel">Hoje (líquido)</div><div class="mval" style="color:${rc(lucroHojeLiq)}">${lucroHojeLiq>=0?'+':''}${fmtBRL(lucroHojeLiq)}</div><div class="msub">${opsHoje.length} op${opsHoje.length!==1?'s':''} · com. ${fmtBRL(opsHoje.reduce((s,o)=>s+Math.abs(o.comissao||0),0))}</div></div>
-    <div class="metric"><div class="mlabel">Taxa de acerto</div><div class="mval">${ops.length>0?pct(acerto):'—'}</div><div class="msub">${winOps.length} wins · ${lossOps.length} losses</div></div>
-    <div class="metric"><div class="mlabel">Comissões total</div><div class="mval" style="color:var(--yellow)">${fmtBRL(totalComissoes)}</div><div class="msub">${ops.length} operações · ${fmtBRL(ops.length>0?totalComissoes/ops.length:0)}/op</div></div>`;
+    <div class="metric"><div class="mlabel">Hoje (líquido)</div><div class="mval" style="color:${rc(lucroHojeLiq)}">${lucroHojeLiq>=0?'+':''}${fmtBRL(lucroHojeLiq)}</div><div class="msub">${tradeOpsHoje.length} op${tradeOpsHoje.length!==1?'s':''} · com. ${fmtBRL(tradeOpsHoje.reduce((s,o)=>s+Math.abs(o.comissao||0),0))}</div></div>
+    <div class="metric"><div class="mlabel">Taxa de acerto</div><div class="mval">${tradeOps.length>0?pct(acerto):'—'}</div><div class="msub">${winOps.length} wins · ${lossOps.length} losses</div></div>
+    <div class="metric"><div class="mlabel">${totalSaques > 0 ? 'Lucro Sacado' : 'Comissões total'}</div><div class="mval" style="color:${totalSaques > 0 ? 'var(--blue)' : 'var(--yellow)'}">${totalSaques > 0 ? fmtBRL(totalSaques) : fmtBRL(totalComissoes)}</div><div class="msub">${totalSaques > 0 ? `${saqueOps.length} saque${saqueOps.length!==1?'s':''}` : `${tradeOps.length} ops · ${fmtBRL(tradeOps.length>0?totalComissoes/tradeOps.length:0)}/op`}</div></div>`;
 
   // DD bars (líquido)
   const ddDiarioPct=Math.min(ddHojeUsado/conta.dd_diario*100,100);
@@ -1896,8 +1910,10 @@ function renderContaDash(){
     ${metaPct>=100?`<div style="margin-top:8px;padding:8px 12px;background:var(--gold-dim);border-radius:var(--radius-sm);font-size:13px;color:var(--gold);font-weight:700">🎯 Meta atingida!</div>`:''}
     <div style="margin-top:10px;font-size:12px;color:var(--text2)">Faltam: <strong style="color:${metaC}">${fmtBRL(Math.max(metaValor-lucroTotalLiq,0))}</strong></div>
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-      ${[{l:'Capital inicial',v:fmtBRL(conta.valor)},{l:'PnL bruto',v:(lucroTotalBruto>=0?'+':'')+fmtBRL(lucroTotalBruto),c:rc(lucroTotalBruto)},
-         {l:'Comissões',v:'-'+fmtBRL(totalComissoes),c:'var(--yellow)'},{l:'Resultado líquido',v:(lucroTotalLiq>=0?'+':'')+fmtBRL(lucroTotalLiq),c:rc(lucroTotalLiq)},
+      ${[{l:'Capital inicial',v:fmtBRL(conta.valor)},{l:'PnL bruto trade',v:(lucroTotalBruto>=0?'+':'')+fmtBRL(lucroTotalBruto),c:rc(lucroTotalBruto)},
+         {l:'Comissões',v:'-'+fmtBRL(totalComissoes),c:'var(--yellow)'},
+         ...(totalSaques > 0 ? [{l:'Total sacado (Payouts)',v:'-'+fmtBRL(totalSaques),c:'var(--blue)'}] : []),
+         {l:'Resultado líquido trade',v:(lucroTotalLiq>=0?'+':'')+fmtBRL(lucroTotalLiq),c:rc(lucroTotalLiq)},
          {l:'Saldo atual',v:fmtBRL(saldoAtual),c:rc(lucroTotalLiq)},{l:'Meta',v:fmtBRL(metaValor),c:'var(--green)'}]
         .map(r=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">${r.l}</span><span style="font-weight:600;color:${r.c||'var(--text)'}">${r.v}</span></div>`).join('')}
     </div>`;
@@ -2007,17 +2023,28 @@ function renderOpsTable(elId,ops,emptyMsg){
   const el=document.getElementById(elId);
   if(!ops.length){el.innerHTML=`<div class="tbl-empty">${emptyMsg}</div>`;return;}
   el.innerHTML=`<table class="tbl"><thead><tr><th>Data</th><th>Hora</th><th>Par</th><th>Dir.</th><th>TF</th><th>Setup</th><th>Lots</th><th>PnL bruto</th><th>Comissão</th><th>Líquido</th><th>Obs</th><th></th></tr></thead>
-    <tbody>${ops.map(o=>{const liqV=liq(o);const com=Math.abs(o.comissao||0);
+    <tbody>${ops.map(o=>{
+      const isSaque = o.tipo === 'saque' || o.direcao === 'Saque';
+      const liqV = liq(o);
+      const com = Math.abs(o.comissao||0);
+      const dirBadge = isSaque
+        ? `<span class="badge" style="background:rgba(59,130,246,0.15);color:var(--blue);border:1px solid rgba(59,130,246,0.3);font-size:10px">💸 Saque</span>`
+        : `<span class="badge ${o.direcao==='Compra'?'badge-ok':'badge-bad'}" style="font-size:10px">${o.direcao}</span>`;
+      const pnlColor = isSaque ? 'var(--blue)' : rc(o.resultado);
+      const liqColor = isSaque ? 'var(--blue)' : rc(liqV);
+      const pnlText = isSaque ? `-${fmtBRL(Math.abs(o.resultado))}` : `${o.resultado>=0?'+':''}${fmtBRL(o.resultado)}`;
+      const liqText = isSaque ? `-${fmtBRL(Math.abs(liqV))}` : `${liqV>=0?'+':''}${fmtBRL(liqV)}`;
+
       return`<tr>
         <td>${fmtDate(o.dt_operacao)}</td><td>${o.horario||'—'}</td>
         <td class="em">${o.paridade}</td>
-        <td><span class="badge ${o.direcao==='Compra'?'badge-ok':'badge-bad'}" style="font-size:10px">${o.direcao}</span></td>
+        <td>${dirBadge}</td>
         <td>${o.timeframe?`<span class="tag-tf">${o.timeframe}</span>`:'—'}</td>
         <td>${o.setup||'—'}</td>
         <td>${o.lots?fmt(o.lots,2):'—'}</td>
-        <td style="color:${rc(o.resultado)};font-weight:600">${o.resultado>=0?'+':''}${fmtBRL(o.resultado)}</td>
+        <td style="color:${pnlColor};font-weight:600">${pnlText}</td>
         <td style="color:var(--yellow)">${com>0?'-'+fmtBRL(com):'—'}</td>
-        <td style="font-weight:700;color:${rc(liqV)}">${liqV>=0?'+':''}${fmtBRL(liqV)}</td>
+        <td style="font-weight:700;color:${liqColor}">${liqText}</td>
         <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${o.obs||''}">${o.obs||'—'}</td>
         <td style="white-space:nowrap">
           <button onclick="editarOp(${o.id})" style="background:none;border:none;color:var(--text3);cursor:pointer;margin-right:4px">✏️</button>
@@ -2028,22 +2055,23 @@ function renderOpsTable(elId,ops,emptyMsg){
 
 function renderOpsStats(elId,conta,ops){
   const el=document.getElementById(elId);
-  if(!ops.length){el.innerHTML='<div class="tbl-empty">Nenhuma operação para analisar</div>';return;}
-  const liqOps=ops.map(o=>liq(o));
+  const tradeOps = ops.filter(o => o.tipo !== 'saque' && o.direcao !== 'Saque');
+  if(!tradeOps.length){el.innerHTML='<div class="tbl-empty">Nenhuma operação para analisar</div>';return;}
+  const liqOps=tradeOps.map(o=>liq(o));
   const wins=liqOps.filter(v=>v>0);const losses=liqOps.filter(v=>v<0);
-  const acerto=ops.length>0?(wins.length/ops.length)*100:0;
+  const acerto=tradeOps.length>0?(wins.length/tradeOps.length)*100:0;
   const lucroTotalLiq=liqOps.reduce((a,b)=>a+b,0);
-  const totalCom=ops.reduce((s,o)=>s+Math.abs(o.comissao||0),0);
+  const totalCom=tradeOps.reduce((s,o)=>s+Math.abs(o.comissao||0),0);
   const avgWin=wins.length?wins.reduce((a,b)=>a+b,0)/wins.length:0;
   const avgLoss=losses.length?losses.reduce((a,b)=>a+b,0)/losses.length:0;
   const rrMed=avgLoss!==0?Math.abs(avgWin/avgLoss):0;
   const exp=acerto/100*rrMed-(1-acerto/100);
-  const parStats={};ops.forEach(o=>{const p=o.paridade;if(!parStats[p])parStats[p]={ops:0,lucro:0,wins:0,com:0};parStats[p].ops++;parStats[p].lucro+=liq(o);parStats[p].com+=Math.abs(o.comissao||0);if(liq(o)>0)parStats[p].wins++;});
-  const setupStats={};ops.forEach(o=>{const s=o.setup||'Sem setup';if(!setupStats[s])setupStats[s]={ops:0,lucro:0,wins:0};setupStats[s].ops++;setupStats[s].lucro+=liq(o);if(liq(o)>0)setupStats[s].wins++;});
+  const parStats={};tradeOps.forEach(o=>{const p=o.paridade;if(!parStats[p])parStats[p]={ops:0,lucro:0,wins:0,com:0};parStats[p].ops++;parStats[p].lucro+=liq(o);parStats[p].com+=Math.abs(o.comissao||0);if(liq(o)>0)parStats[p].wins++;});
+  const setupStats={};tradeOps.forEach(o=>{const s=o.setup||'Sem setup';if(!setupStats[s])setupStats[s]={ops:0,lucro:0,wins:0};setupStats[s].ops++;setupStats[s].lucro+=liq(o);if(liq(o)>0)setupStats[s].wins++;});
   el.innerHTML=`<div class="grid3">
     <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:14px">
       <div class="card-title">Performance (líquido)</div>
-      ${[{l:'Total ops',v:ops.length},{l:'Taxa de acerto',v:pct(acerto),c:acerto>=60?'var(--green)':acerto>=50?'var(--yellow)':'var(--red)'},
+      ${[{l:'Total ops',v:tradeOps.length},{l:'Taxa de acerto',v:pct(acerto),c:acerto>=60?'var(--green)':acerto>=50?'var(--yellow)':'var(--red)'},
          {l:'Lucro total líq.',v:(lucroTotalLiq>=0?'+':'')+fmtBRL(lucroTotalLiq),c:rc(lucroTotalLiq)},
          {l:'Total comissões',v:fmtBRL(totalCom),c:'var(--yellow)'},
          {l:'Avg win (líq.)',v:fmtBRL(avgWin),c:'var(--green)'},{l:'Avg loss (líq.)',v:fmtBRL(avgLoss),c:'var(--red)'},
@@ -2068,17 +2096,40 @@ function renderOpsStats(elId,conta,ops){
 }
 
 // ── OPERAÇÕES CRUD ────────────────────────────────────────────────────
+function onMoTipoChange() {
+  const tipo = document.getElementById('mo_tipo').value;
+  const isSaque = tipo === 'saque';
+  const labelPnL = document.getElementById('mo_label_resultado');
+  const fieldPar = document.getElementById('mo_par');
+  const fieldDir = document.getElementById('mo_dir');
+  const tradeFields = document.querySelectorAll('.mo-trade-field');
+
+  if (isSaque) {
+    if (labelPnL) labelPnL.innerHTML = 'Valor do Saque ($) * <span style="font-size:10px;color:var(--text3)">informe o valor retirado (não afeta Win Rate/Loss)</span>';
+    if (!fieldPar.value || fieldPar.value === 'XAUUSD') fieldPar.value = 'SAQUE';
+    if (fieldDir) fieldDir.value = 'Saque';
+    tradeFields.forEach(el => el.style.display = 'none');
+  } else {
+    if (labelPnL) labelPnL.innerHTML = 'PnL bruto ($) * <span style="font-size:10px;color:var(--text3)"> positivo=lucro, negativo=perda</span>';
+    if (fieldPar.value === 'SAQUE') fieldPar.value = 'XAUUSD';
+    if (fieldDir && fieldDir.value === 'Saque') fieldDir.value = 'Compra';
+    tradeFields.forEach(el => el.style.display = '');
+  }
+  calcLiquido();
+}
+
 function abrirModalOp(op){
   const conta=CONTAS.find(c=>c.id===currentContaId);
-  document.getElementById('modal_op_title').textContent=op?'Editar operação':'Lançar operação';
+  document.getElementById('modal_op_title').textContent=op?(op.tipo==='saque'||op.direcao==='Saque'?'Editar saque':'Editar operação'):'Lançar operação';
   document.getElementById('mo_edit_id').value=op?op.id:'';
+  document.getElementById('mo_tipo').value=op?(op.tipo||(op.direcao==='Saque'?'saque':'trade')):'trade';
   document.getElementById('mo_data').value=op?op.dt_operacao:today();
   document.getElementById('mo_hora').value=op?(op.horario||''):'';
   document.getElementById('mo_par').value=op?op.paridade:'XAUUSD';
-  document.getElementById('mo_dir').value=op?op.direcao:'Compra';
+  document.getElementById('mo_dir').value=op?(op.direcao||'Compra'):'Compra';
   document.getElementById('mo_tf').value=op?(op.timeframe||''):'';
   document.getElementById('mo_setup').value=op?(op.setup||''):'';
-  document.getElementById('mo_resultado').value=op?op.resultado:'';
+  document.getElementById('mo_resultado').value=op?(op.tipo==='saque'||op.direcao==='Saque'?Math.abs(op.resultado):op.resultado):'';
   document.getElementById('mo_comissao').value=op?(op.comissao||0):(conta?conta.comissao_padrao:0)||'';
   document.getElementById('mo_ticket').value=op?(op.ticket||''):'';
   document.getElementById('mo_lots').value=op?(op.lots||''):'';
@@ -2087,26 +2138,44 @@ function abrirModalOp(op){
   document.getElementById('mo_duracao').value=op?(op.duracao||''):'';
   document.getElementById('mo_obs').value=op?(op.obs||''):'';
   document.getElementById('mo_liquido_preview').style.display='none';
-  calcLiquido();
+  onMoTipoChange();
   abrirModal('modal_op');
 }
 function editarOp(id){const o=(OPS[currentContaId]||[]).find(x=>x.id===id);if(o)abrirModalOp(o);}
 
 async function salvarOp(){
-  const data=document.getElementById('mo_data').value;
-  const par=document.getElementById('mo_par').value.trim();
-  const res=parseFloat(document.getElementById('mo_resultado').value);
-  if(!data||!par||isNaN(res)){alert('Preencha data, paridade e resultado.');return;}
-  const com=parseFloat(document.getElementById('mo_comissao').value)||0;
-  const p={dt_operacao:data,horario:document.getElementById('mo_hora').value,paridade:par,
-    direcao:document.getElementById('mo_dir').value,timeframe:document.getElementById('mo_tf').value,
-    setup:document.getElementById('mo_setup').value,resultado:res,comissao:com,
-    ticket:document.getElementById('mo_ticket').value,
-    lots:parseFloat(document.getElementById('mo_lots').value)||null,
-    sl:parseFloat(document.getElementById('mo_sl').value)||null,
-    tp:parseFloat(document.getElementById('mo_tp').value)||null,
-    duracao:document.getElementById('mo_duracao').value,
-    obs:document.getElementById('mo_obs').value};
+  const tipo = document.getElementById('mo_tipo').value;
+  const data = document.getElementById('mo_data').value;
+  let par = document.getElementById('mo_par').value.trim();
+  let res = parseFloat(document.getElementById('mo_resultado').value);
+  if(!data||isNaN(res)){alert('Preencha data e valor.');return;}
+
+  if (tipo === 'saque') {
+    if (!par) par = 'SAQUE';
+    res = -Math.abs(res);
+  } else {
+    if (!par) { alert('Preencha a paridade.'); return; }
+  }
+
+  const com = parseFloat(document.getElementById('mo_comissao').value)||0;
+  const p = {
+    dt_operacao: data,
+    horario: tipo === 'saque' ? '' : document.getElementById('mo_hora').value,
+    paridade: par,
+    direcao: tipo === 'saque' ? 'Saque' : document.getElementById('mo_dir').value,
+    timeframe: tipo === 'saque' ? '' : document.getElementById('mo_tf').value,
+    setup: tipo === 'saque' ? 'Saque / Payout' : document.getElementById('mo_setup').value,
+    resultado: res,
+    comissao: tipo === 'saque' ? 0 : com,
+    ticket: document.getElementById('mo_ticket').value,
+    lots: tipo === 'saque' ? null : (parseFloat(document.getElementById('mo_lots').value)||null),
+    sl: tipo === 'saque' ? null : (parseFloat(document.getElementById('mo_sl').value)||null),
+    tp: tipo === 'saque' ? null : (parseFloat(document.getElementById('mo_tp').value)||null),
+    duracao: tipo === 'saque' ? '' : document.getElementById('mo_duracao').value,
+    obs: document.getElementById('mo_obs').value,
+    tipo: tipo
+  };
+
   const eid=document.getElementById('mo_edit_id').value;
   const targetContaId = (document.getElementById('mo_conta_wrapper') && document.getElementById('mo_conta_wrapper').style.display !== 'none' && document.getElementById('mo_conta_select').value)
     ? parseInt(document.getElementById('mo_conta_select').value)
@@ -2114,10 +2183,10 @@ async function salvarOp(){
 
   if(eid){
     await api(`/api/operacoes/${eid}`,{method:'PUT',body:JSON.stringify(p)});
-    toast('Operação atualizada ✓');
+    toast(tipo === 'saque' ? 'Saque atualizado ✓' : 'Operação atualizada ✓');
   } else {
     await api(`/api/contas/${targetContaId}/operacoes`,{method:'POST',body:JSON.stringify(p)});
-    toast('Operação lançada ✓');
+    toast(tipo === 'saque' ? 'Saque registrado ✓' : 'Operação lançada ✓');
   }
 
   if(targetContaId){ await loadOps(targetContaId); }
@@ -3004,6 +3073,10 @@ async function renderContasConsolidado() {
     opsFiltradas = opsFiltradas.filter(o => o.dt_operacao <= filtroAte);
   }
 
+  const tradeOps = opsFiltradas.filter(o => o.tipo !== 'saque' && o.direcao !== 'Saque');
+  const saqueOps = opsFiltradas.filter(o => o.tipo === 'saque' || o.direcao === 'Saque');
+  const totalSaques = saqueOps.reduce((s, o) => s + Math.abs(o.resultado), 0);
+
   const capInicialTotal = CONTAS.reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
 
   const porDia = {};
@@ -3021,23 +3094,26 @@ async function renderContasConsolidado() {
         contasSet: new Set()
       };
     }
+    const isSaque = o.tipo === 'saque' || o.direcao === 'Saque';
     const liqVal = liq(o);
     porDia[d].bruto += (parseFloat(o.resultado) || 0);
     porDia[d].comissao += Math.abs(parseFloat(o.comissao) || 0);
     porDia[d].liquido += liqVal;
-    porDia[d].opsCount += 1;
-    if (liqVal > 0) porDia[d].wins += 1;
+    if (!isSaque) {
+      porDia[d].opsCount += 1;
+      if (liqVal > 0) porDia[d].wins += 1;
+    }
     if (o.conta_nome) porDia[d].contasSet.add(o.conta_nome);
   });
 
   const diasSorted = Object.keys(porDia).sort();
   const diasList = diasSorted.map(d => porDia[d]);
 
-  const totalOps = opsFiltradas.length;
-  const winsTotal = opsFiltradas.filter(o => liq(o) > 0).length;
+  const totalOps = tradeOps.length;
+  const winsTotal = tradeOps.filter(o => liq(o) > 0).length;
   const winRateGlobal = totalOps > 0 ? (winsTotal / totalOps) * 100 : 0;
-  const lucroTotal = opsFiltradas.reduce((s, o) => s + liq(o), 0);
-  const capitalAtual = capInicialTotal + lucroTotal;
+  const lucroTotal = tradeOps.reduce((s, o) => s + liq(o), 0);
+  const capitalAtual = capInicialTotal + lucroTotal - totalSaques;
   const pctTotal = capInicialTotal > 0 ? (lucroTotal / capInicialTotal) * 100 : 0;
 
   const diasPositivos = diasList.filter(d => d.liquido > 0).length;

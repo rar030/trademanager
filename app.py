@@ -218,6 +218,25 @@ def ensure_columns(db):
         except Exception as e:
             print(f"Error adding consistencia_regra column to contas: {e}")
 
+    # Check and add tipo column to operacoes
+    col_tipo_op_exists = False
+    try:
+        if db.is_pg:
+            check_q = "SELECT 1 FROM information_schema.columns WHERE table_name='operacoes' AND column_name='tipo'"
+            col_tipo_op_exists = bool(db.execute(check_q).fetchone())
+        else:
+            db.execute("SELECT tipo FROM operacoes LIMIT 1")
+            col_tipo_op_exists = True
+    except Exception:
+        col_tipo_op_exists = False
+
+    if not col_tipo_op_exists:
+        try:
+            db.execute("ALTER TABLE operacoes ADD COLUMN tipo TEXT DEFAULT 'trade'")
+            db.commit()
+        except Exception as e:
+            print(f"Error adding tipo column to operacoes: {e}")
+
 
 def init_db():
     is_pg, conn = get_raw_connection()
@@ -553,8 +572,8 @@ def ops_criar(cid):
         return jsonify({"error": "Não autorizado"}), 403
     cur = db.execute("""INSERT INTO operacoes
         (conta_id,dt_operacao,horario,paridade,direcao,timeframe,setup,
-         resultado,comissao,ticket,sl,tp,open_price,close_price,lots,duracao,gain_pct,obs)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+         resultado,comissao,ticket,sl,tp,open_price,close_price,lots,duracao,gain_pct,obs,tipo)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
         cid, d["dt_operacao"], d.get("horario",""),
         d["paridade"], d["direcao"], d.get("timeframe",""), d.get("setup",""),
         float(d["resultado"]), float(d.get("comissao") or 0),
@@ -566,7 +585,8 @@ def ops_criar(cid):
         float(d["lots"]) if d.get("lots") else None,
         d.get("duracao",""), 
         float(d["gain_pct"]) if d.get("gain_pct") else None,
-        d.get("obs","")))
+        d.get("obs",""),
+        d.get("tipo","trade")))
     db.commit()
     rid = cur.lastrowid
     if not rid:
@@ -593,7 +613,7 @@ def ops_atualizar(oid):
         return jsonify({"error": "Não autorizado"}), 403
     db.execute("""UPDATE operacoes SET dt_operacao=?,horario=?,paridade=?,direcao=?,
         timeframe=?,setup=?,resultado=?,comissao=?,ticket=?,sl=?,tp=?,
-        open_price=?,close_price=?,lots=?,duracao=?,gain_pct=?,obs=? WHERE id=?""", (
+        open_price=?,close_price=?,lots=?,duracao=?,gain_pct=?,obs=?,tipo=? WHERE id=?""", (
         d["dt_operacao"], d.get("horario",""),
         d["paridade"], d["direcao"], d.get("timeframe",""), d.get("setup",""),
         float(d["resultado"]), float(d.get("comissao") or 0),
@@ -605,7 +625,8 @@ def ops_atualizar(oid):
         float(d["lots"]) if d.get("lots") else None,
         d.get("duracao",""),
         float(d["gain_pct"]) if d.get("gain_pct") else None,
-        d.get("obs",""), oid))
+        d.get("obs",""),
+        d.get("tipo","trade"), oid))
     db.commit()
     return jsonify(dict(db.execute("SELECT * FROM operacoes WHERE id=?", (oid,)).fetchone()))
 
