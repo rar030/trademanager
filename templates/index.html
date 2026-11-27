@@ -1937,7 +1937,8 @@ function renderContaDash(){
   const maxDailyProfit = Math.max(...dailyProfits.filter(v=>v>0),0);
   const maxDailyLoss = Math.abs(Math.min(...dailyProfits.filter(v=>v<0),0));
   
-  const essSum = maxDailyProfit + maxDailyLoss;
+  // ESS da corretora = maior lucro diário / lucro total (a maior perda diária é só informativa)
+  const essSum = maxDailyProfit;
   let currentConsistency = 0;
   if (lucroTotalLiq > 0 && essSum > 0) {
     currentConsistency = (essSum / lucroTotalLiq) * 100;
