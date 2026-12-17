@@ -153,6 +153,46 @@ canvas{display:block;}
 .user-chip{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
 .user-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-grad);color:#1a1205;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;}
 
+/* ── MENU LATERAL (v2) ── */
+.sidebar{background:linear-gradient(180deg,rgba(18,24,38,.92) 0%,rgba(11,15,24,.94) 100%);gap:14px;padding:18px 14px;}
+.sidebar::before{content:'';position:absolute;inset:0 0 auto 0;height:180px;background:radial-gradient(260px 140px at 30% 0%,rgba(229,185,78,.13),transparent 70%);pointer-events:none;}
+.logo{position:relative;padding:6px 8px 18px;}
+.logo-icon{color:#1a1205;width:42px;height:42px;border-radius:13px;}
+.logo-text{font-size:15.5px;background:linear-gradient(90deg,#fff 0%,#f6d27a 140%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.logo-sub{font-size:10.5px;letter-spacing:.02em;}
+.nav{display:flex;flex-direction:column;gap:12px;position:relative;}
+.nav-group{display:flex;flex-direction:column;gap:2px;}
+.nav-label{display:flex;align-items:center;gap:7px;margin:0 0 4px 10px;font-size:9.5px;letter-spacing:.14em;color:var(--text3);}
+.nav-label::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--c,var(--gold));box-shadow:0 0 8px var(--c,var(--gold));}
+.nav-btn{padding:6px 10px 6px 6px;gap:11px;border-radius:12px;font-size:13px;margin:0;border:1px solid transparent;}
+.nav-btn .nicon{width:32px;height:32px;flex-shrink:0;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--c,var(--gold));
+  background:color-mix(in srgb,var(--c,#e5b94e) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#e5b94e) 22%,transparent);transition:all .2s;}
+.nav-btn .nlabel{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nav-btn:hover{background:rgba(255,255,255,.045);color:var(--text);transform:translateX(2px);}
+.nav-btn:hover .nicon{background:color-mix(in srgb,var(--c,#e5b94e) 22%,transparent);transform:scale(1.05);}
+.nav-btn.active{background:linear-gradient(90deg,color-mix(in srgb,var(--c,#e5b94e) 16%,transparent),rgba(255,255,255,.015));border-color:color-mix(in srgb,var(--c,#e5b94e) 25%,transparent);color:#fff;font-weight:600;}
+.nav-btn.active::before{left:-14px;top:10px;bottom:10px;width:3px;background:var(--c,var(--gold));box-shadow:0 0 12px var(--c,var(--gold));}
+.nav-btn.active .nicon{background:var(--c,var(--gold));color:#0b0f17;box-shadow:0 6px 16px -4px color-mix(in srgb,var(--c,#e5b94e) 70%,transparent);}
+.nav-divider{display:none;}
+.sb-accounts{flex:1 0 auto;padding-top:12px;border-top:1px solid var(--border);}
+.conta-sidebar-item{position:relative;padding:8px 10px 8px 26px;border-radius:11px;background:rgba(255,255,255,.02);}
+.conta-sidebar-item::before{content:'';position:absolute;left:11px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(229,185,78,.6);}
+#conta_sidebar_list .conta-sidebar-item:nth-child(7n+2)::before{background:#60a5fa;box-shadow:0 0 8px #60a5fa;}
+#conta_sidebar_list .conta-sidebar-item:nth-child(7n+3)::before{background:#22c55e;box-shadow:0 0 8px #22c55e;}
+#conta_sidebar_list .conta-sidebar-item:nth-child(7n+4)::before{background:#a78bfa;box-shadow:0 0 8px #a78bfa;}
+#conta_sidebar_list .conta-sidebar-item:nth-child(7n+5)::before{background:#f472b6;box-shadow:0 0 8px #f472b6;}
+#conta_sidebar_list .conta-sidebar-item:nth-child(7n+6)::before{background:#2dd4bf;box-shadow:0 0 8px #2dd4bf;}
+#conta_sidebar_list .conta-sidebar-item:nth-child(7n+7)::before{background:#fb923c;box-shadow:0 0 8px #fb923c;}
+.csi-info{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sidebar-footer{padding:12px 0 0;border-top:1px solid var(--border);}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--border);}
+.user-avatar{width:36px;height:36px;border-radius:11px;font-size:14px;box-shadow:0 6px 14px -6px rgba(229,185,78,.7);}
+.user-name{font-weight:700;font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:10.5px;color:var(--text2);}
+.btn-logout{width:34px;height:34px;margin:0;padding:0;justify-content:center;border-radius:10px;flex-shrink:0;}
+.db-pill{margin-top:8px;font-size:10px;color:var(--text3);text-align:center;}
+.mobile-header .logo-mini-icon{color:#1a1205;}
+
 /* ── HOME / INÍCIO ── */
 .home-hero{position:relative;overflow:hidden;border-radius:22px;padding:28px 30px;margin-bottom:22px;border:1px solid rgba(229,185,78,.18);
   background:radial-gradient(600px 220px at 100% 0%,rgba(229,185,78,.18),transparent 70%),linear-gradient(135deg,#141b2a 0%,#0f1420 100%);box-shadow:var(--shadow-lg);}
@@ -222,58 +262,56 @@ canvas{display:block;}
 </head>
 <body>
 <div class="mobile-header">
-  <div class="logo-mini"><div class="logo-mini-icon">📊</div>Trade Manager</div>
+  <div class="logo-mini"><div class="logo-mini-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/><path d="m4 9 6-4 6 7 5-6"/></svg></div>Trade Manager</div>
   <button class="mobile-menu-btn" onclick="toggleMobileSidebar()"><span>☰</span> Menu</button>
 </div>
 <div class="sidebar-overlay" id="sidebar_overlay" onclick="closeMobileSidebar()"></div>
 <div class="app">
 <aside class="sidebar">
-  <div class="logo"><div class="logo-icon">📊</div><div><div class="logo-text">Trade Manager</div><div class="logo-sub">Backtest + Mesas</div></div></div>
-  <div>
-    <button class="nav-btn active" onclick="showPage('home')"><span class="nicon">🏠</span>Início</button>
+  <div class="logo"><div class="logo-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/><path d="m4 9 6-4 6 7 5-6"/></svg></div><div><div class="logo-text">Trade Manager</div><div class="logo-sub">Backtest · Mesas Proprietárias</div></div></div>
+  <nav class="nav">
+  <div class="nav-group" style="--c:#e5b94e">
+    <button class="nav-btn active" onclick="showPage('home')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span><span class="nlabel">Início</span></button>
   </div>
-  <div>
+  <div class="nav-group" style="--c:#60a5fa">
     <div class="nav-label">Backtest</div>
-    <button class="nav-btn" onclick="showPage('bt_dash')"><span class="nicon">⊞</span>Dashboard</button>
-    <button class="nav-btn" onclick="showPage('bt_form')"><span class="nicon">＋</span>Nova análise</button>
-    <button class="nav-btn" onclick="showPage('bt_hist')"><span class="nicon">☰</span>Histórico</button>
+    <button class="nav-btn" onclick="showPage('bt_dash')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="nlabel">Dashboard</span></button>
+    <button class="nav-btn" onclick="showPage('bt_form')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nlabel">Nova análise</span></button>
+    <button class="nav-btn" onclick="showPage('bt_hist')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="nlabel">Histórico</span></button>
   </div>
-  <div class="nav-divider"></div>
-  <div>
+  <div class="nav-group" style="--c:#22c55e">
     <div class="nav-label">Mesas Proprietárias</div>
-    <button class="nav-btn" onclick="showPage('contas_lista')"><span class="nicon">🏦</span>Minhas contas</button>
-    <button class="nav-btn" onclick="abrirModalConta()"><span class="nicon">＋</span>Nova conta</button>
+    <button class="nav-btn" onclick="showPage('contas_lista')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg></span><span class="nlabel">Minhas contas</span></button>
+    <button class="nav-btn" onclick="abrirModalConta()"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5z"/><path d="M12 8v4M10 10h4"/></svg></span><span class="nlabel">Nova conta</span></button>
   </div>
-  <div class="nav-divider"></div>
-  <div>
+  <div class="nav-group" style="--c:#a78bfa">
     <div class="nav-label">Ferramentas</div>
-    <button class="nav-btn" onclick="showPage('calc_lote')"><span class="nicon">🧮</span>Cálculo de Lote</button>
-    <button class="nav-btn" onclick="showPage('diario_trader')"><span class="nicon">📓</span>Diário do Trader</button>
+    <button class="nav-btn" onclick="showPage('calc_lote')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg></span><span class="nlabel">Cálculo de Lote</span></button>
+    <button class="nav-btn" onclick="showPage('diario_trader')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M19 19v2.5H6.5"/><path d="M9 7h6M9 11h4"/></svg></span><span class="nlabel">Diário do Trader</span></button>
   </div>
-  <div class="nav-divider"></div>
-  <div>
+  <div class="nav-group" style="--c:#2dd4bf">
     <div class="nav-label">Financeiro</div>
-    <button class="nav-btn" onclick="showPage('contas_consolidado')"><span class="nicon">📈</span>Consolidado Geral</button>
-    <button class="nav-btn" onclick="showPage('fechamento')"><span class="nicon">💸</span>Fechamento Mensal</button>
-    <button class="nav-btn" onclick="showPage('gestao_risco_consistencia')"><span class="nicon">🛡️</span>Gestão de Risco & Consistência</button>
+    <button class="nav-btn" onclick="showPage('contas_consolidado')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/><path d="M16 7h4v4"/></svg></span><span class="nlabel">Consolidado Geral</span></button>
+    <button class="nav-btn" onclick="showPage('fechamento')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></svg></span><span class="nlabel">Fechamento Mensal</span></button>
+    <button class="nav-btn" onclick="showPage('gestao_risco_consistencia')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nlabel">Risco & Consistência</span></button>
   </div>
-  <div id="admin_sidebar_section" style="display:none;">
-    <div class="nav-divider"></div>
+  <div class="nav-group" id="admin_sidebar_section" style="display:none;--c:#f472b6">
     <div class="nav-label">Administração</div>
-    <button class="nav-btn" onclick="showPage('usuarios')"><span class="nicon">👥</span>Gestão de Usuários</button>
+    <button class="nav-btn" onclick="showPage('usuarios')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg></span><span class="nlabel">Gestão de Usuários</span></button>
   </div>
-  <div style="flex:1;overflow-y:auto;">
-    <div class="nav-label">Contas ativas</div>
+  </nav>
+  <div class="sb-accounts">
+    <div class="nav-label" style="--c:#e5b94e">Contas ativas</div>
     <div id="conta_sidebar_list"><div style="font-size:11px;color:var(--text3);padding:4px 0">Nenhuma conta ainda</div></div>
   </div>
   <div class="sidebar-footer">
-    <div class="user-chip"><div class="user-avatar" id="user_avatar">?</div><div style="min-width:0"><div id="logged_user_label" style="font-weight:600;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Usuário: ...</div><div id="user_role_label" style="font-size:10.5px;color:var(--text2)"></div></div></div>
-    <div id="db_info_label" style="font-weight:500;margin-bottom:4px;">💾 backtest.db: v1.00.00.10</div>
-    <button class="btn-logout" onclick="location.href='/logout'"><span class="nicon">🚪</span>Sair da Conta</button>
+    <div class="user-card">
+      <div class="user-avatar" id="user_avatar">?</div>
+      <div style="min-width:0;flex:1"><div id="logged_user_label" class="user-name">Usuário: ...</div><div id="user_role_label" class="user-role"></div></div>
+      <button class="btn-logout" title="Sair da conta" onclick="location.href='/logout'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
+    </div>
+    <div id="db_info_label" class="db-pill">💾 backtest.db: v1.00.00.10</div>
   </div>
-
-
-
 </aside>
 
 <main class="main">
