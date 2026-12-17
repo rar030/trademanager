@@ -4,147 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Login — Trade Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #0f0f0f;
-  --bg2: #161616;
-  --bg3: #1e1e1e;
-  --border: #2a2a2a;
-  --border2: #333;
-  --text: #e8e8e8;
-  --text2: #888;
-  --text3: #555;
-  --gold: #d4a842;
-  --gold-hover: #e5b953;
-  --red-dim: #2e1010;
-  --red-t: #f08080;
-  --radius: 12px;
-  --radius-sm: 8px;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-.login-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  width: 100%;
-  max-width: 400px;
-  padding: 32px 28px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-}
-.logo-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-.logo-icon {
-  width: 42px;
-  height: 42px;
-  background: var(--gold);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  box-shadow: 0 4px 12px rgba(212, 168, 66, 0.25);
-}
-.logo-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text);
-}
-.logo-sub {
-  font-size: 12px;
-  color: var(--text2);
-}
-.login-header {
-  margin-bottom: 24px;
-}
-.login-header h1 {
-  font-size: 20px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-.login-header p {
-  font-size: 13px;
-  color: var(--text2);
-}
-.error-alert {
-  background: var(--red-dim);
-  border: 1px solid var(--border2);
-  color: var(--red-t);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.form-group {
-  margin-bottom: 18px;
-}
-.form-group label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text2);
-  margin-bottom: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.form-group input {
-  width: 100%;
-  background: var(--bg3);
-  border: 1px solid var(--border2);
-  color: var(--text);
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.form-group input:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 168, 66, 0.15);
-}
-.btn-submit {
-  width: 100%;
-  background: var(--gold);
-  color: #0f0f0f;
-  border: none;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-  margin-top: 8px;
-}
-.btn-submit:hover {
-  background: var(--gold-hover);
-}
-.btn-submit:active {
-  transform: scale(0.99);
-}
-.login-footer {
-  margin-top: 24px;
-  text-align: center;
-  font-size: 11px;
-  color: var(--text3);
-  border-top: 1px solid var(--border);
-  padding-top: 16px;
-}
+:root{--bg:#0a0d14;--bg2:#111622;--bg3:#182030;--border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);--text:#e9edf5;--text2:#8d97ab;--text3:#5b6578;
+  --gold:#e5b94e;--accent-grad:linear-gradient(135deg,#f6d27a 0%,#e5b94e 45%,#c98f2b 100%);--red-dim:rgba(239,68,68,.12);--red-t:#f87171;--radius:22px;--radius-sm:12px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(700px 420px at 80% 0%,rgba(229,185,78,.14),transparent 65%),radial-gradient(700px 420px at 10% 100%,rgba(96,165,250,.10),transparent 65%);}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(circle at center,#000 30%,transparent 75%);pointer-events:none;}
+.login-card{position:relative;background:rgba(17,22,34,.82);backdrop-filter:blur(18px);border:1px solid var(--border2);border-radius:var(--radius);width:100%;max-width:410px;padding:36px 32px;box-shadow:0 30px 80px -25px rgba(0,0,0,.85);animation:in .45s cubic-bezier(.2,.8,.2,1);}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.logo-container{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.logo-icon{width:46px;height:46px;background:var(--accent-grad);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 10px 24px -8px rgba(229,185,78,.6);}
+.logo-title{font-size:18px;font-weight:800;letter-spacing:-.02em;}
+.logo-sub{font-size:12px;color:var(--text2);}
+.login-header{margin-bottom:24px;}
+.login-header h1{font-size:24px;font-weight:800;letter-spacing:-.025em;margin-bottom:6px;}
+.login-header p{font-size:13.5px;color:var(--text2);}
+.error-alert{background:var(--red-dim);border:1px solid rgba(239,68,68,.3);color:var(--red-t);padding:11px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:7px;}
+.form-group input{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:13px 15px;border-radius:var(--radius-sm);font-family:inherit;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;}
+.form-group input:hover{border-color:rgba(255,255,255,.2);}
+.form-group input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(229,185,78,.15);}
+.btn-submit{width:100%;background:var(--accent-grad);color:#1a1205;border:none;padding:13px;border-radius:var(--radius-sm);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:filter .2s,transform .15s,box-shadow .2s;margin-top:8px;box-shadow:0 12px 28px -10px rgba(229,185,78,.7);}
+.btn-submit:hover{filter:brightness(1.06);transform:translateY(-1px);}
+.btn-submit:active{transform:translateY(0);}
+.login-footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--text3);border-top:1px solid var(--border);padding-top:16px;}
 </style>
 </head>
 <body>
@@ -158,8 +45,8 @@ body {
   </div>
 
   <div class="login-header">
-    <h1>Acesso Restrito</h1>
-    <p>Insira suas credenciais para entrar no sistema.</p>
+    <h1>Bem-vindo de volta</h1>
+    <p>Entre com suas credenciais para acessar suas contas.</p>
   </div>
 
   {% if error %}
@@ -179,7 +66,7 @@ body {
       <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
     </div>
 
-    <button type="submit" class="btn-submit">Entrar no Sistema</button>
+    <button type="submit" class="btn-submit">Entrar</button>
   </form>
 
   <div class="login-footer">
