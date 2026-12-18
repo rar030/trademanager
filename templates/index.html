@@ -193,6 +193,30 @@ canvas{display:block;}
 .db-pill{margin-top:8px;font-size:10px;color:var(--text3);text-align:center;}
 .mobile-header .logo-mini-icon{color:#1a1205;}
 
+/* ── PROJEÇÕES ── */
+.pj-chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.pj-chip{display:flex;flex-direction:column;gap:2px;min-width:180px;padding:12px 16px;border-radius:14px;background:var(--bg2);border:1px solid var(--border);cursor:pointer;transition:all .2s;box-shadow:var(--shadow);}
+.pj-chip:hover{border-color:var(--border2);transform:translateY(-2px);}
+.pj-chip.active{border-color:rgba(229,185,78,.6);background:linear-gradient(135deg,rgba(229,185,78,.14),rgba(229,185,78,.02)),var(--bg2);}
+.pj-chip .t{font-size:13px;font-weight:700;color:var(--text);}
+.pj-chip .s{font-size:11px;color:var(--text2);}
+.pj-chip .v{font-size:12px;font-weight:700;color:var(--green-t);margin-top:2px;}
+.pj-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.pj-name{font-size:20px;font-weight:800;letter-spacing:-.02em;}
+.pj-desc{font-size:12.5px;color:var(--text2);margin-top:2px;}
+.pj-legend{display:flex;gap:14px;font-size:12px;color:var(--text2);}
+.pj-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;}
+.pj-tbl th,.pj-tbl td{text-align:right;white-space:nowrap;}
+.pj-tbl th:nth-child(-n+2),.pj-tbl td:nth-child(-n+2){text-align:left;}
+.pj-tbl tr.ano-fim td{background:rgba(229,185,78,.07);color:var(--text);font-weight:700;border-bottom:2px solid rgba(229,185,78,.35);}
+.pj-tbl tr.atual td{box-shadow:inset 0 0 0 9999px rgba(96,165,250,.06);}
+.pj-tbl td.proj{color:var(--text);}
+.pj-tbl td.sep,.pj-tbl th.sep{border-left:1px solid var(--border2);}
+.pj-in{width:110px;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:5px 8px;border-radius:8px;font-family:inherit;font-size:12.5px;text-align:right;outline:none;transition:border-color .15s,box-shadow .15s;}
+.pj-in:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(229,185,78,.15);}
+.pj-in::placeholder{color:var(--text3);}
+.pj-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+
 /* ── HOME / INÍCIO ── */
 .home-hero{position:relative;overflow:hidden;border-radius:22px;padding:28px 30px;margin-bottom:22px;border:1px solid rgba(229,185,78,.18);
   background:radial-gradient(600px 220px at 100% 0%,rgba(229,185,78,.18),transparent 70%),linear-gradient(135deg,#141b2a 0%,#0f1420 100%);box-shadow:var(--shadow-lg);}
@@ -294,6 +318,7 @@ canvas{display:block;}
     <button class="nav-btn" onclick="showPage('contas_consolidado')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/><path d="M16 7h4v4"/></svg></span><span class="nlabel">Consolidado Geral</span></button>
     <button class="nav-btn" onclick="showPage('fechamento')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></svg></span><span class="nlabel">Fechamento Mensal</span></button>
     <button class="nav-btn" onclick="showPage('gestao_risco_consistencia')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nlabel">Risco & Consistência</span></button>
+    <button class="nav-btn" onclick="showPage('projecoes')"><span class="nicon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/><circle cx="5" cy="16" r="1"/></svg></span><span class="nlabel">Projeções</span></button>
   </div>
   <div class="nav-group" id="admin_sidebar_section" style="display:none;--c:#f472b6">
     <div class="nav-label">Administração</div>
@@ -334,6 +359,46 @@ canvas{display:block;}
     <div class="quick-item" onclick="showPage('diario_trader')"><div class="qi">📓</div><div><div class="qt">Diário do Trader</div><div class="qs">Registro emocional</div></div></div>
     <div class="quick-item" onclick="showPage('fechamento')"><div class="qi">💸</div><div><div class="qt">Fechamento Mensal</div><div class="qs">Saques e resultados</div></div></div>
     <div class="quick-item" onclick="showPage('gestao_risco_consistencia')"><div class="qi">🛡️</div><div><div class="qt">Risco & Consistência</div><div class="qs">Regras da mesa</div></div></div>
+    <div class="quick-item" onclick="showPage('projecoes')"><div class="qi">🚀</div><div><div class="qt">Projeções</div><div class="qs">Crescimento a longo prazo</div></div></div>
+  </div>
+</div>
+
+<!-- ══ PROJEÇÕES ══ -->
+<div class="page" id="page_projecoes">
+  <div class="ph">
+    <div><div class="ph-title">Projeções de Longo Prazo</div><div class="ph-sub">Simule o crescimento com juros compostos e acompanhe o resultado real mês a mês</div></div>
+    <div class="btn-row"><button class="btn-primary" onclick="abrirModalProjecao()">＋ Nova projeção</button></div>
+  </div>
+  <div id="pj_chips" class="pj-chips"></div>
+  <div id="pj_empty" class="empty-state" style="display:none">
+    <div class="ei">🚀</div><div class="et">Nenhuma projeção criada</div>
+    <div class="es">Crie uma projeção com capital inicial, pontos por mês e regra de lote para ver o crescimento ao longo dos meses.</div>
+    <button class="btn-primary" style="margin-top:8px" onclick="abrirModalProjecao()">＋ Criar projeção</button>
+  </div>
+  <div id="pj_view" style="display:none">
+    <div class="pj-head">
+      <div><div class="pj-name" id="pj_nome">—</div><div class="pj-desc" id="pj_desc">—</div></div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="abrirModalProjecao(pjAtual())">✏️ Editar</button>
+        <button class="btn-secondary" onclick="duplicarProjecao()">⧉ Duplicar</button>
+        <button class="btn-red" onclick="excluirProjecao()">Excluir</button>
+      </div>
+    </div>
+    <div class="grid4" id="pj_kpis"></div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <div class="card-title" style="margin:0">Evolução do investimento</div>
+        <div class="pj-legend"><span><i style="background:#e5b94e"></i>Projetado</span><span><i style="background:#22c55e"></i>Real</span></div>
+      </div>
+      <canvas id="pj_chart" height="260" style="width:100%"></canvas>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div class="card-title" style="margin:0">Tabela mês a mês</div>
+        <div style="font-size:12px;color:var(--text2)">Digite o <b style="color:var(--text)">lucro real</b> de cada mês para acompanhar a progressão · salva automaticamente</div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl pj-tbl" id="pj_tbl"></table></div>
+    </div>
   </div>
 </div>
 
@@ -1275,6 +1340,36 @@ canvas{display:block;}
 </div>
 
 <!-- MODAL CONTA -->
+<div class="modal-overlay" id="modal_projecao">
+  <div class="modal">
+    <div class="modal-title" id="mp_title">Nova projeção</div>
+    <input type="hidden" id="mp_id">
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field" style="grid-column:1/-1"><label>Nome da projeção *</label><input type="text" id="mp_nome" placeholder="Ex: XAUUSD 5000 pts/mês"></div>
+      <div class="field"><label>Capital inicial ($) *</label><input type="number" id="mp_capital" value="5000" step="100" oninput="mpPreview()"></div>
+      <div class="field"><label>Pontos por mês *</label><input type="number" id="mp_pontos" value="5000" step="100" oninput="mpPreview()"></div>
+    </div>
+    <div class="section-head" style="margin-top:6px">Regra do lote</div>
+    <div class="fields-3" style="margin-bottom:12px">
+      <div class="field"><label>Capital para cada passo ($)</label><input type="number" id="mp_cpl" value="500" step="50" oninput="mpPreview()"></div>
+      <div class="field"><label>Passo do lote</label><input type="number" id="mp_step" value="0.01" step="0.01" oninput="mpPreview()"></div>
+      <div class="field"><label>Lote máximo (0 = sem limite)</label><input type="number" id="mp_lotemax" value="0" step="0.01" oninput="mpPreview()"></div>
+      <div class="field"><label>Valor do ponto por 1 lote ($)</label><input type="number" id="mp_vp" value="1" step="0.1" oninput="mpPreview()"></div>
+      <div class="field"><label>Mês inicial</label><select id="mp_mes"></select></div>
+      <div class="field"><label>Ano inicial</label><input type="number" id="mp_ano" value="2027" oninput="mpPreview()"></div>
+    </div>
+    <div class="fields" style="margin-bottom:12px">
+      <div class="field"><label>Duração (meses)</label><input type="number" id="mp_meses" value="24" min="1" max="600" oninput="mpPreview()"></div>
+      <div class="field"><label>Observação</label><input type="text" id="mp_obs" placeholder="Opcional"></div>
+    </div>
+    <div class="acerto-preview" id="mp_preview">—</div>
+    <div class="btn-row" style="margin-top:18px;justify-content:flex-end">
+      <button class="btn-secondary" onclick="fecharModal('modal_projecao')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarProjecao()">Salvar projeção</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal_conta">
   <div class="modal">
     <div class="modal-title" id="modal_conta_title">Nova conta — Mesa Proprietária</div>
@@ -1475,6 +1570,7 @@ function showPage(name){
   }
 
   if(name==='home')renderHome();
+  if(name==='projecoes')renderProjecoes();
   if(name==='bt_dash')renderBtDash();
   if(name==='bt_hist'){renderBtHist();setTimeout(()=>drawEquity('bt_equity_hist',BT),80);}
   if(name==='bt_result')setTimeout(()=>drawEquity('bt_equity_result',BT),80);
@@ -2481,6 +2577,112 @@ async function renderHome(){
     <div class="hero-stat"><div class="hl">Hoje</div><div class="hv" style="color:${rc(totHoje)}">${totHoje>=0?'+':''}${fmtBRL(totHoje)}</div></div>`;
 }
 
+// ── PROJEÇÕES ─────────────────────────────────────────────────────────
+const PJ_MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+let PROJECOES=[];let pjSelId=null;let pjSaveTimer=null;
+function pjAtual(){return PROJECOES.find(p=>p.id===pjSelId);}
+function pjReais(p){try{const r=typeof p.reais==='string'?JSON.parse(p.reais||'{}'):(p.reais||{});return r||{};}catch(e){return {};}}
+function pjCalc(p){
+  const cap=+p.capital_inicial, pts=+p.pontos_mes, cpl=+p.capital_por_lote||500, step=+p.lote_step||0.01, vp=+p.valor_ponto||1, lmax=+p.lote_max||0;
+  const reais=pjReais(p); const rows=[]; let inv=cap; let invReal=cap; let realAte=-1; let quebrou=false;
+  for(let i=0;i<(+p.meses||24);i++){
+    const mIdx=((+p.mes_inicio||1)-1+i)%12; const ano=(+p.ano_inicio||2027)+Math.floor(((+p.mes_inicio||1)-1+i)/12);
+    let lote=Math.floor(inv/cpl+1e-9)*step; if(lmax>0)lote=Math.min(lote,lmax); lote=Math.round(lote*100)/100;
+    const lucro=Math.round(pts*lote*vp*100)/100;
+    const acum=(inv+lucro-cap)/cap*100;
+    const r=reais[i]; const temReal=r!==undefined&&r!==null&&r!=='';
+    let saldoReal=null, acumReal=null, dif=null;
+    if(temReal&&!quebrou){invReal+= +r; saldoReal=invReal; acumReal=(invReal-cap)/cap*100; dif=invReal-(inv+lucro); realAte=i;} else if(!temReal) quebrou=true;
+    rows.push({i,mes:PJ_MESES[mIdx],mIdx,ano,inv,pts,lote,lucro,acum,real:temReal?+r:null,saldoReal,acumReal,dif,fimAno:mIdx===11});
+    inv=Math.round((inv+lucro)*100)/100;
+  }
+  return {rows,final:inv,realAte};
+}
+async function renderProjecoes(){
+  try{PROJECOES=await api('/api/projecoes');}catch(e){PROJECOES=[];}
+  if(!Array.isArray(PROJECOES))PROJECOES=[];
+  if(!PROJECOES.find(p=>p.id===pjSelId))pjSelId=PROJECOES.length?PROJECOES[0].id:null;
+  document.getElementById('pj_empty').style.display=PROJECOES.length?'none':'flex';
+  document.getElementById('pj_view').style.display=PROJECOES.length?'block':'none';
+  document.getElementById('pj_chips').innerHTML=PROJECOES.map(p=>{const c=pjCalc(p);const ret=(c.final-p.capital_inicial)/p.capital_inicial*100;
+    return `<div class="pj-chip ${p.id===pjSelId?'active':''}" onclick="pjSelId=${p.id};renderProjecoes()"><div class="t">${p.nome}</div><div class="s">${PJ_MESES[(p.mes_inicio||1)-1]}/${p.ano_inicio} · ${p.meses} meses</div><div class="v">${fmtBRL(p.capital_inicial)} → ${fmtBRL(c.final)} (+${fmt(ret,0)}%)</div></div>`;}).join('');
+  if(pjSelId)renderProjecaoDetalhe();
+}
+function renderProjecaoDetalhe(){
+  const p=pjAtual();if(!p)return;const c=pjCalc(p);const R=c.rows;const cap=+p.capital_inicial;
+  document.getElementById('pj_nome').textContent=p.nome;
+  document.getElementById('pj_desc').textContent=`${fmtBRL(cap)} inicial · ${fmt(p.pontos_mes,0)} pts/mês · ${fmt(p.lote_step,2)} lote a cada ${fmtBRL(p.capital_por_lote)}${+p.lote_max>0?' · lote máx '+fmt(p.lote_max,2):''} · início ${PJ_MESES[(p.mes_inicio||1)-1]}/${p.ano_inicio}${p.obs?' · '+p.obs:''}`;
+  const ult=R[R.length-1]; const retF=(c.final-cap)/cap*100;
+  let kReal=`<div class="metric"><div class="mlabel">Acompanhamento real</div><div class="mval" style="color:var(--text3)">—</div><div class="msub">Lance o lucro real na tabela</div></div>`;
+  let kDif='';
+  if(c.realAte>=0){const r=R[c.realAte];const proj=r.inv+r.lucro;const ok=r.dif>=0;
+    kReal=`<div class="metric"><div class="mlabel">Saldo real · ${r.mes}/${r.ano}</div><div class="mval">${fmtBRL(r.saldoReal)}</div><div class="msub" style="color:${rc(r.acumReal)}">${r.acumReal>=0?'+':''}${fmt(r.acumReal,1)}% acumulado · ${c.realAte+1} de ${R.length} meses</div></div>`;
+    kDif=`<div class="metric"><div class="mlabel">Real × projetado</div><div class="mval" style="color:${ok?'var(--green)':'var(--red)'}">${ok?'+':''}${fmtBRL(r.dif)}</div><div class="msub">${ok?'▲ À frente da projeção':'▼ Atrás da projeção'} (${fmt(r.dif/proj*100,1)}%)</div></div>`;}
+  else kDif=`<div class="metric"><div class="mlabel">Lote final</div><div class="mval">${fmt(ult.lote,2)}</div><div class="msub">Lucro do último mês: ${fmtBRL(ult.lucro)}</div></div>`;
+  document.getElementById('pj_kpis').innerHTML=`
+    <div class="metric"><div class="mlabel">Capital inicial</div><div class="mval">${fmtBRL(cap)}</div><div class="msub">${PJ_MESES[R[0].mIdx]}/${R[0].ano}</div></div>
+    <div class="metric"><div class="mlabel">Projetado em ${ult.mes}/${ult.ano}</div><div class="mval" style="color:var(--gold)">${fmtBRL(c.final)}</div><div class="msub" style="color:var(--green-t)">+${fmt(retF,0)}% em ${R.length} meses</div></div>
+    ${kReal}${kDif}`;
+  const tb=document.getElementById('pj_tbl');
+  tb.innerHTML=`<thead><tr><th>Mês</th><th>Ano</th><th>Investimento</th><th>Pontos mês</th><th>Lote</th><th>Lucro mês</th><th>%</th><th class="sep">Lucro real</th><th>Saldo real</th><th>% real</th><th>Diferença</th></tr></thead><tbody>${
+    R.map(r=>`<tr class="${r.fimAno?'ano-fim':''} ${r.i===c.realAte+1?'atual':''}">
+      <td class="em">${r.mes}</td><td>${r.ano}</td><td class="proj">${fmtBRL(r.inv)}</td><td>${fmt(r.pts,0)}</td><td>${fmt(r.lote,2)}</td>
+      <td class="proj">${fmtBRL(r.lucro)}</td><td><span class="pj-pill" style="background:var(--green-dim);color:var(--green-t)">${fmt(r.acum,0)}%</span></td>
+      <td class="sep"><input class="pj-in" type="number" step="0.01" placeholder="—" value="${r.real!==null?r.real:''}" onchange="pjSetReal(${r.i},this.value)"></td>
+      <td>${r.saldoReal!==null?fmtBRL(r.saldoReal):'<span style="color:var(--text3)">—</span>'}</td>
+      <td>${r.acumReal!==null?`<span style="color:${rc(r.acumReal)}">${fmt(r.acumReal,0)}%</span>`:'<span style="color:var(--text3)">—</span>'}</td>
+      <td>${r.dif!==null?`<span class="pj-pill" style="background:${r.dif>=0?'var(--green-dim)':'var(--red-dim)'};color:${r.dif>=0?'var(--green-t)':'var(--red-t)'}">${r.dif>=0?'+':''}${fmtBRL(r.dif)}</span>`:'<span style="color:var(--text3)">—</span>'}</td>
+    </tr>`).join('')}</tbody>`;
+  setTimeout(()=>drawProjecaoChart(c),30);
+}
+function drawProjecaoChart(c){
+  const cv=document.getElementById('pj_chart');if(!cv||!cv.offsetWidth)return;
+  const dpr=window.devicePixelRatio||1;const W=cv.offsetWidth,H=260;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  const R=c.rows;const proj=R.map(r=>r.inv+r.lucro);const real=R.map(r=>r.saldoReal);
+  const vals=proj.concat(real.filter(v=>v!==null),[R[0].inv]);const mx=Math.max(...vals)*1.05,mn=Math.min(...vals)*0.95;
+  const pl=64,pr=28,pt=12,pb=26;const x=i=>pl+(W-pl-pr)*(R.length<=1?0:i/(R.length-1));const y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn||1));
+  ctx.font='11px Inter,system-ui';ctx.fillStyle='#5b6578';ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4;const yy=y(v);ctx.beginPath();ctx.moveTo(pl,yy);ctx.lineTo(W-pr,yy);ctx.stroke();ctx.textAlign='right';ctx.fillText('$'+(v>=1000?fmt(v/1000,1)+'k':fmt(v,0)),pl-8,yy+4);}
+  ctx.textAlign='center';const stepL=Math.max(1,Math.ceil(R.length/12));R.forEach((r,i)=>{if(i%stepL===0||i===R.length-1)ctx.fillText(r.mes+'/'+String(r.ano).slice(2),x(i),H-8);});
+  const g=ctx.createLinearGradient(0,pt,0,H-pb);g.addColorStop(0,'rgba(229,185,78,.28)');g.addColorStop(1,'rgba(229,185,78,0)');
+  ctx.beginPath();proj.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(proj.length-1),H-pb);ctx.lineTo(x(0),H-pb);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();proj.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#e5b94e';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+  const rv=real.map((v,i)=>[i,v]).filter(a=>a[1]!==null);
+  if(rv.length){ctx.beginPath();rv.forEach(([i,v],k)=>k?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#22c55e';ctx.lineWidth=2.5;ctx.stroke();
+    rv.forEach(([i,v])=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#22c55e';ctx.fill();ctx.strokeStyle='#0a0d14';ctx.lineWidth=1.5;ctx.stroke();});}
+}
+function pjSetReal(i,val){
+  const p=pjAtual();if(!p)return;const r=pjReais(p);
+  if(val===''||val===null)delete r[i];else r[i]=parseFloat(val);
+  p.reais=JSON.stringify(r);renderProjecaoDetalhe();
+  clearTimeout(pjSaveTimer);pjSaveTimer=setTimeout(async()=>{await api(`/api/projecoes/${p.id}`,{method:'PUT',body:JSON.stringify({reais:r})});toast('Lucro real salvo ✓');},500);
+}
+function abrirModalProjecao(p){
+  const sel=document.getElementById('mp_mes');sel.innerHTML=PJ_MESES.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  const d=p||{nome:'',capital_inicial:5000,pontos_mes:5000,capital_por_lote:500,lote_step:0.01,lote_max:0,valor_ponto:1,mes_inicio:new Date().getMonth()+2>12?1:new Date().getMonth()+2,ano_inicio:new Date().getFullYear()+(new Date().getMonth()===11?1:0),meses:24,obs:''};
+  document.getElementById('mp_title').textContent=p?'Editar projeção':'Nova projeção';
+  document.getElementById('mp_id').value=p?p.id:'';
+  const set=(id,v)=>document.getElementById(id).value=v;
+  set('mp_nome',d.nome);set('mp_capital',d.capital_inicial);set('mp_pontos',d.pontos_mes);set('mp_cpl',d.capital_por_lote);set('mp_step',d.lote_step);
+  set('mp_lotemax',d.lote_max);set('mp_vp',d.valor_ponto);set('mp_mes',d.mes_inicio);set('mp_ano',d.ano_inicio);set('mp_meses',d.meses);set('mp_obs',d.obs||'');
+  mpPreview();abrirModal('modal_projecao');
+}
+function mpDados(){const g=id=>document.getElementById(id).value;return{nome:g('mp_nome').trim(),capital_inicial:+g('mp_capital'),pontos_mes:+g('mp_pontos'),capital_por_lote:+g('mp_cpl')||500,lote_step:+g('mp_step')||0.01,lote_max:+g('mp_lotemax')||0,valor_ponto:+g('mp_vp')||1,mes_inicio:+g('mp_mes'),ano_inicio:+g('mp_ano'),meses:+g('mp_meses')||24,obs:g('mp_obs')};}
+function mpPreview(){const d=mpDados();const el=document.getElementById('mp_preview');if(!(d.capital_inicial>0)||!(d.pontos_mes>0)){el.innerHTML='Preencha capital e pontos por mês.';return;}
+  const c=pjCalc(d);const r0=c.rows[0];el.innerHTML=`1º mês: lote <b style="color:var(--text)">${fmt(r0.lote,2)}</b> · lucro <b style="color:var(--text)">${fmtBRL(r0.lucro)}</b> → em ${d.meses} meses: <span>${fmtBRL(c.final)}</span>`;}
+async function salvarProjecao(){
+  const d=mpDados();if(!d.nome||!(d.capital_inicial>0)||!(d.pontos_mes>0)){alert('Preencha nome, capital inicial e pontos por mês.');return;}
+  const id=document.getElementById('mp_id').value;let r;
+  if(id){r=await api(`/api/projecoes/${id}`,{method:'PUT',body:JSON.stringify(d)});toast('Projeção atualizada ✓');}
+  else{r=await api('/api/projecoes',{method:'POST',body:JSON.stringify(d)});toast('Projeção criada ✓');}
+  if(r&&r.id)pjSelId=r.id;fecharModal('modal_projecao');renderProjecoes();
+}
+async function duplicarProjecao(){const p=pjAtual();if(!p)return;const d={...p,nome:p.nome+' (cópia)',reais:'{}'};delete d.id;
+  const r=await api('/api/projecoes',{method:'POST',body:JSON.stringify(d)});if(r&&r.id)pjSelId=r.id;toast('Projeção duplicada ✓');renderProjecoes();}
+async function excluirProjecao(){const p=pjAtual();if(!p)return;if(!confirm(`Excluir a projeção "${p.nome}"?`))return;
+  await api(`/api/projecoes/${p.id}`,{method:'DELETE'});pjSelId=null;toast('Projeção excluída');renderProjecoes();}
+
 // ── INIT ──────────────────────────────────────────────────────────────
 async function init(){
   await loadAll();showPage('home');
@@ -2489,6 +2691,7 @@ init();
 window.addEventListener('resize',()=>{
   const a=document.querySelector('.page.show');if(!a)return;
   if(a.id==='page_bt_dash')setTimeout(()=>drawEquity('bt_equity_dash',BT),30);
+  if(a.id==='page_projecoes'&&pjAtual())setTimeout(()=>drawProjecaoChart(pjCalc(pjAtual())),30);
   if(a.id==='page_bt_result')setTimeout(()=>drawEquity('bt_equity_result',BT),30);
   if(a.id==='page_bt_hist')setTimeout(()=>drawEquity('bt_equity_hist',BT),30);
   if(a.id==='page_conta_dash'){const c=CONTAS.find(x=>x.id===currentContaId);if(c)setTimeout(()=>drawEquityOps('cd_equity',c,OPS[currentContaId]||[]),30);}

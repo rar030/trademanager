@@ -377,6 +377,25 @@ def init_db():
             obs TEXT,
             criado_em TEXT NOT NULL DEFAULT (datetime('now')))""")
             
+    # ── Projeções de longo prazo ──
+    _pk = "id SERIAL PRIMARY KEY" if is_pg else "id INTEGER PRIMARY KEY AUTOINCREMENT"
+    _ts = "criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP" if is_pg else "criado_em TEXT NOT NULL DEFAULT (datetime('now'))"
+    db.execute(f"""CREATE TABLE IF NOT EXISTS projecoes (
+        {_pk},
+        usuario TEXT,
+        nome TEXT NOT NULL,
+        capital_inicial REAL NOT NULL,
+        pontos_mes REAL NOT NULL,
+        capital_por_lote REAL NOT NULL DEFAULT 500,
+        lote_step REAL NOT NULL DEFAULT 0.01,
+        valor_ponto REAL NOT NULL DEFAULT 1,
+        lote_max REAL NOT NULL DEFAULT 0,
+        mes_inicio INTEGER NOT NULL,
+        ano_inicio INTEGER NOT NULL,
+        meses INTEGER NOT NULL DEFAULT 24,
+        reais TEXT,
+        obs TEXT,
+        {_ts})""")
     ensure_columns(db)
     db.commit()
     db.close()
@@ -858,6 +877,71 @@ def diario_deletar(did):
     db.execute("DELETE FROM diario_trader WHERE id = ?", (did,))
     db.commit()
     return jsonify({"success": True})
+
+# ── PROJEÇÕES DE LONGO PRAZO ──────────────────────────────────────────
+_PROJ_CAMPOS = ("nome","capital_inicial","pontos_mes","capital_por_lote","lote_step","valor_ponto","lote_max","mes_inicio","ano_inicio","meses","reais","obs")
+
+def _proj_vals(d):
+    import json as _json
+    reais = d.get("reais")
+    if reais is not None and not isinstance(reais, str):
+        reais = _json.dumps(reais)
+    return (
+        (d.get("nome") or "Projeção").strip(),
+        float(d.get("capital_inicial") or 0),
+        float(d.get("pontos_mes") or 0),
+        float(d.get("capital_por_lote") or 500),
+        float(d.get("lote_step") or 0.01),
+        float(d.get("valor_ponto") or 1),
+        float(d.get("lote_max") or 0),
+        int(d.get("mes_inicio") or 1),
+        int(d.get("ano_inicio") or 2027),
+        max(1, min(600, int(d.get("meses") or 24))),
+        reais or "{}",
+        d.get("obs") or "",
+    )
+
+def _proj_get_autorizada(pid):
+    row = get_db().execute("SELECT * FROM projecoes WHERE id = ?", (pid,)).fetchone()
+    if not row:
+        return None, (jsonify({"error": "Projeção não encontrada"}), 404)
+    if session.get("role") != "admin" and row["usuario"] != session["user"]:
+        return None, (jsonify({"error": "Não autorizado"}), 403)
+    return row, None
+
+@app.route("/api/projecoes", methods=["GET"])
+def projecoes_listar():
+    rows = get_db().execute("SELECT * FROM projecoes WHERE usuario = ? ORDER BY id ASC", (session["user"],)).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+@app.route("/api/projecoes", methods=["POST"])
+def projecoes_criar():
+    d = request.get_json() or {}
+    db = get_db()
+    cur = db.execute("INSERT INTO projecoes (" + ",".join(_PROJ_CAMPOS) + ",usuario) VALUES (" + ",".join("?" * (len(_PROJ_CAMPOS) + 1)) + ")",
+                     _proj_vals(d) + (session["user"],))
+    db.commit()
+    rid = cur.lastrowid or db.execute("SELECT id FROM projecoes WHERE usuario = ? ORDER BY id DESC LIMIT 1", (session["user"],)).fetchone()["id"]
+    return jsonify(dict(db.execute("SELECT * FROM projecoes WHERE id = ?", (rid,)).fetchone())), 201
+
+@app.route("/api/projecoes/<int:pid>", methods=["PUT"])
+def projecoes_atualizar(pid):
+    row, err = _proj_get_autorizada(pid)
+    if err: return err
+    d = dict(row); d.update(request.get_json() or {})
+    db = get_db()
+    db.execute("UPDATE projecoes SET " + ",".join(f"{c}=?" for c in _PROJ_CAMPOS) + " WHERE id = ?", _proj_vals(d) + (pid,))
+    db.commit()
+    return jsonify(dict(db.execute("SELECT * FROM projecoes WHERE id = ?", (pid,)).fetchone()))
+
+@app.route("/api/projecoes/<int:pid>", methods=["DELETE"])
+def projecoes_deletar(pid):
+    row, err = _proj_get_autorizada(pid)
+    if err: return err
+    db = get_db()
+    db.execute("DELETE FROM projecoes WHERE id = ?", (pid,))
+    db.commit()
+    return jsonify({"ok": True})
 
 if __name__ == "__main__":
     init_db()
