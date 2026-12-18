@@ -1349,9 +1349,14 @@ canvas{display:block;}
       <div class="field"><label>Capital inicial ($) *</label><input type="number" id="mp_capital" value="5000" step="100" oninput="mpPreview()"></div>
       <div class="field"><label>Pontos por mês *</label><input type="number" id="mp_pontos" value="5000" step="100" oninput="mpPreview()"></div>
     </div>
-    <div class="section-head" style="margin-top:6px">Regra do lote</div>
     <div class="fields-3" style="margin-bottom:12px">
-      <div class="field"><label>Capital para cada passo ($)</label><input type="number" id="mp_cpl" value="500" step="50" oninput="mpPreview()"></div>
+      <div class="field"><label>Trades por mês *</label><input type="number" id="mp_trades" value="20" min="1" step="1" oninput="mpPreview()"></div>
+      <div class="field"><label>Cálculo do lote</label><select id="mp_modo" onchange="mpModo();mpPreview()"><option value="pct">Pela % do mês</option><option value="lote">Por capital (planilha)</option></select></div>
+      <div class="field" id="mp_pct_wrap"><label>% do mês (meta) *</label><input type="number" id="mp_pct" value="10" step="0.5" oninput="mpPreview()"></div>
+      <div class="field" id="mp_cpl_wrap"><label>Capital para cada passo ($)</label><input type="number" id="mp_cpl" value="500" step="50" oninput="mpPreview()"></div>
+    </div>
+    <div class="section-head" style="margin-top:6px">Lote e período</div>
+    <div class="fields-3" style="margin-bottom:12px">
       <div class="field"><label>Passo do lote</label><input type="number" id="mp_step" value="0.01" step="0.01" oninput="mpPreview()"></div>
       <div class="field"><label>Lote máximo (0 = sem limite)</label><input type="number" id="mp_lotemax" value="0" step="0.01" oninput="mpPreview()"></div>
       <div class="field"><label>Valor do ponto por 1 lote ($)</label><input type="number" id="mp_vp" value="1" step="0.1" oninput="mpPreview()"></div>
@@ -1362,7 +1367,7 @@ canvas{display:block;}
       <div class="field"><label>Duração (meses)</label><input type="number" id="mp_meses" value="24" min="1" max="600" oninput="mpPreview()"></div>
       <div class="field"><label>Observação</label><input type="text" id="mp_obs" placeholder="Opcional"></div>
     </div>
-    <div class="acerto-preview" id="mp_preview">—</div>
+    <div class="acerto-preview" id="mp_preview" style="display:block;line-height:1.8">—</div>
     <div class="btn-row" style="margin-top:18px;justify-content:flex-end">
       <button class="btn-secondary" onclick="fecharModal('modal_projecao')">Cancelar</button>
       <button class="btn-primary" onclick="salvarProjecao()">Salvar projeção</button>
@@ -2584,16 +2589,21 @@ function pjAtual(){return PROJECOES.find(p=>p.id===pjSelId);}
 function pjReais(p){try{const r=typeof p.reais==='string'?JSON.parse(p.reais||'{}'):(p.reais||{});return r||{};}catch(e){return {};}}
 function pjCalc(p){
   const cap=+p.capital_inicial, pts=+p.pontos_mes, cpl=+p.capital_por_lote||500, step=+p.lote_step||0.01, vp=+p.valor_ponto||1, lmax=+p.lote_max||0;
+  const modoPct=p.modo==='pct', pctMes=+p.pct_mes||0, trades=Math.max(1,+p.trades_mes||20);
   const reais=pjReais(p); const rows=[]; let inv=cap; let invReal=cap; let realAte=-1; let quebrou=false;
   for(let i=0;i<(+p.meses||24);i++){
     const mIdx=((+p.mes_inicio||1)-1+i)%12; const ano=(+p.ano_inicio||2027)+Math.floor(((+p.mes_inicio||1)-1+i)/12);
-    let lote=Math.floor(inv/cpl+1e-9)*step; if(lmax>0)lote=Math.min(lote,lmax); lote=Math.round(lote*100)/100;
+    let lote;
+    if(modoPct){const alvo=inv*pctMes/100; lote=pts>0&&vp>0?Math.floor(alvo/(pts*vp)/step+1e-9)*step:0; if(lote<step)lote=step;}
+    else lote=Math.floor(inv/cpl+1e-9)*step;
+    if(lmax>0)lote=Math.min(lote,lmax); lote=Math.round(lote*100)/100;
     const lucro=Math.round(pts*lote*vp*100)/100;
+    const lucroTrade=lucro/trades, ptsTrade=pts/trades, pctM=inv>0?lucro/inv*100:0;
     const acum=(inv+lucro-cap)/cap*100;
     const r=reais[i]; const temReal=r!==undefined&&r!==null&&r!=='';
     let saldoReal=null, acumReal=null, dif=null;
     if(temReal&&!quebrou){invReal+= +r; saldoReal=invReal; acumReal=(invReal-cap)/cap*100; dif=invReal-(inv+lucro); realAte=i;} else if(!temReal) quebrou=true;
-    rows.push({i,mes:PJ_MESES[mIdx],mIdx,ano,inv,pts,lote,lucro,acum,real:temReal?+r:null,saldoReal,acumReal,dif,fimAno:mIdx===11});
+    rows.push({i,mes:PJ_MESES[mIdx],mIdx,ano,inv,pts,lote,lucro,acum,trades,ptsTrade,lucroTrade,pctM,real:temReal?+r:null,saldoReal,acumReal,dif,fimAno:mIdx===11});
     inv=Math.round((inv+lucro)*100)/100;
   }
   return {rows,final:inv,realAte};
@@ -2611,23 +2621,24 @@ async function renderProjecoes(){
 function renderProjecaoDetalhe(){
   const p=pjAtual();if(!p)return;const c=pjCalc(p);const R=c.rows;const cap=+p.capital_inicial;
   document.getElementById('pj_nome').textContent=p.nome;
-  document.getElementById('pj_desc').textContent=`${fmtBRL(cap)} inicial · ${fmt(p.pontos_mes,0)} pts/mês · ${fmt(p.lote_step,2)} lote a cada ${fmtBRL(p.capital_por_lote)}${+p.lote_max>0?' · lote máx '+fmt(p.lote_max,2):''} · início ${PJ_MESES[(p.mes_inicio||1)-1]}/${p.ano_inicio}${p.obs?' · '+p.obs:''}`;
+  const regra=p.modo==='pct'?`meta ${fmt(p.pct_mes,1)}% ao mês`:`${fmt(p.lote_step,2)} lote a cada ${fmtBRL(p.capital_por_lote)}`;
+  document.getElementById('pj_desc').textContent=`${fmtBRL(cap)} inicial · ${fmt(p.pontos_mes,0)} pts/mês · ${R[0].trades} trades/mês (${fmt(R[0].ptsTrade,0)} pts/trade) · ${regra}${+p.lote_max>0?' · lote máx '+fmt(p.lote_max,2):''} · início ${PJ_MESES[(p.mes_inicio||1)-1]}/${p.ano_inicio}${p.obs?' · '+p.obs:''}`;
   const ult=R[R.length-1]; const retF=(c.final-cap)/cap*100;
   let kReal=`<div class="metric"><div class="mlabel">Acompanhamento real</div><div class="mval" style="color:var(--text3)">—</div><div class="msub">Lance o lucro real na tabela</div></div>`;
   let kDif='';
   if(c.realAte>=0){const r=R[c.realAte];const proj=r.inv+r.lucro;const ok=r.dif>=0;
     kReal=`<div class="metric"><div class="mlabel">Saldo real · ${r.mes}/${r.ano}</div><div class="mval">${fmtBRL(r.saldoReal)}</div><div class="msub" style="color:${rc(r.acumReal)}">${r.acumReal>=0?'+':''}${fmt(r.acumReal,1)}% acumulado · ${c.realAte+1} de ${R.length} meses</div></div>`;
     kDif=`<div class="metric"><div class="mlabel">Real × projetado</div><div class="mval" style="color:${ok?'var(--green)':'var(--red)'}">${ok?'+':''}${fmtBRL(r.dif)}</div><div class="msub">${ok?'▲ À frente da projeção':'▼ Atrás da projeção'} (${fmt(r.dif/proj*100,1)}%)</div></div>`;}
-  else kDif=`<div class="metric"><div class="mlabel">Lote final</div><div class="mval">${fmt(ult.lote,2)}</div><div class="msub">Lucro do último mês: ${fmtBRL(ult.lucro)}</div></div>`;
+  else kDif=`<div class="metric"><div class="mlabel">Lote por operação</div><div class="mval">${fmt(R[0].lote,2)} → ${fmt(ult.lote,2)}</div><div class="msub">Lucro por trade: ${fmtBRL(R[0].lucroTrade)} → ${fmtBRL(ult.lucroTrade)}</div></div>`;
   document.getElementById('pj_kpis').innerHTML=`
     <div class="metric"><div class="mlabel">Capital inicial</div><div class="mval">${fmtBRL(cap)}</div><div class="msub">${PJ_MESES[R[0].mIdx]}/${R[0].ano}</div></div>
     <div class="metric"><div class="mlabel">Projetado em ${ult.mes}/${ult.ano}</div><div class="mval" style="color:var(--gold)">${fmtBRL(c.final)}</div><div class="msub" style="color:var(--green-t)">+${fmt(retF,0)}% em ${R.length} meses</div></div>
     ${kReal}${kDif}`;
   const tb=document.getElementById('pj_tbl');
-  tb.innerHTML=`<thead><tr><th>Mês</th><th>Ano</th><th>Investimento</th><th>Pontos mês</th><th>Lote</th><th>Lucro mês</th><th>%</th><th class="sep">Lucro real</th><th>Saldo real</th><th>% real</th><th>Diferença</th></tr></thead><tbody>${
+  tb.innerHTML=`<thead><tr><th>Mês</th><th>Ano</th><th>Investimento</th><th>Pontos mês</th><th>Trades</th><th>Lote/op</th><th>Lucro/trade</th><th>Lucro mês</th><th>% mês</th><th>% acum.</th><th class="sep">Lucro real</th><th>Saldo real</th><th>% real</th><th>Diferença</th></tr></thead><tbody>${
     R.map(r=>`<tr class="${r.fimAno?'ano-fim':''} ${r.i===c.realAte+1?'atual':''}">
-      <td class="em">${r.mes}</td><td>${r.ano}</td><td class="proj">${fmtBRL(r.inv)}</td><td>${fmt(r.pts,0)}</td><td>${fmt(r.lote,2)}</td>
-      <td class="proj">${fmtBRL(r.lucro)}</td><td><span class="pj-pill" style="background:var(--green-dim);color:var(--green-t)">${fmt(r.acum,0)}%</span></td>
+      <td class="em">${r.mes}</td><td>${r.ano}</td><td class="proj">${fmtBRL(r.inv)}</td><td>${fmt(r.pts,0)}</td><td>${r.trades}</td><td class="proj"><b>${fmt(r.lote,2)}</b></td><td>${fmtBRL(r.lucroTrade)}</td>
+      <td class="proj">${fmtBRL(r.lucro)}</td><td>${fmt(r.pctM,1)}%</td><td><span class="pj-pill" style="background:var(--green-dim);color:var(--green-t)">${fmt(r.acum,0)}%</span></td>
       <td class="sep"><input class="pj-in" type="number" step="0.01" placeholder="—" value="${r.real!==null?r.real:''}" onchange="pjSetReal(${r.i},this.value)"></td>
       <td>${r.saldoReal!==null?fmtBRL(r.saldoReal):'<span style="color:var(--text3)">—</span>'}</td>
       <td>${r.acumReal!==null?`<span style="color:${rc(r.acumReal)}">${fmt(r.acumReal,0)}%</span>`:'<span style="color:var(--text3)">—</span>'}</td>
@@ -2660,19 +2671,21 @@ function pjSetReal(i,val){
 }
 function abrirModalProjecao(p){
   const sel=document.getElementById('mp_mes');sel.innerHTML=PJ_MESES.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
-  const d=p||{nome:'',capital_inicial:5000,pontos_mes:5000,capital_por_lote:500,lote_step:0.01,lote_max:0,valor_ponto:1,mes_inicio:new Date().getMonth()+2>12?1:new Date().getMonth()+2,ano_inicio:new Date().getFullYear()+(new Date().getMonth()===11?1:0),meses:24,obs:''};
+  const d=p||{nome:'',modo:'pct',pct_mes:10,trades_mes:20,capital_inicial:5000,pontos_mes:5000,capital_por_lote:500,lote_step:0.01,lote_max:0,valor_ponto:1,mes_inicio:new Date().getMonth()+2>12?1:new Date().getMonth()+2,ano_inicio:new Date().getFullYear()+(new Date().getMonth()===11?1:0),meses:24,obs:''};
   document.getElementById('mp_title').textContent=p?'Editar projeção':'Nova projeção';
   document.getElementById('mp_id').value=p?p.id:'';
   const set=(id,v)=>document.getElementById(id).value=v;
   set('mp_nome',d.nome);set('mp_capital',d.capital_inicial);set('mp_pontos',d.pontos_mes);set('mp_cpl',d.capital_por_lote);set('mp_step',d.lote_step);
+  set('mp_modo',d.modo||'lote');set('mp_pct',d.pct_mes??10);set('mp_trades',d.trades_mes||20);mpModo();
   set('mp_lotemax',d.lote_max);set('mp_vp',d.valor_ponto);set('mp_mes',d.mes_inicio);set('mp_ano',d.ano_inicio);set('mp_meses',d.meses);set('mp_obs',d.obs||'');
   mpPreview();abrirModal('modal_projecao');
 }
-function mpDados(){const g=id=>document.getElementById(id).value;return{nome:g('mp_nome').trim(),capital_inicial:+g('mp_capital'),pontos_mes:+g('mp_pontos'),capital_por_lote:+g('mp_cpl')||500,lote_step:+g('mp_step')||0.01,lote_max:+g('mp_lotemax')||0,valor_ponto:+g('mp_vp')||1,mes_inicio:+g('mp_mes'),ano_inicio:+g('mp_ano'),meses:+g('mp_meses')||24,obs:g('mp_obs')};}
+function mpDados(){const g=id=>document.getElementById(id).value;return{nome:g('mp_nome').trim(),capital_inicial:+g('mp_capital'),pontos_mes:+g('mp_pontos'),capital_por_lote:+g('mp_cpl')||500,lote_step:+g('mp_step')||0.01,lote_max:+g('mp_lotemax')||0,valor_ponto:+g('mp_vp')||1,mes_inicio:+g('mp_mes'),ano_inicio:+g('mp_ano'),meses:+g('mp_meses')||24,obs:g('mp_obs'),modo:g('mp_modo'),pct_mes:+g('mp_pct')||0,trades_mes:Math.max(1,+g('mp_trades')||20)};}
+function mpModo(){const pct=document.getElementById('mp_modo').value==='pct';document.getElementById('mp_pct_wrap').style.display=pct?'':'none';document.getElementById('mp_cpl_wrap').style.display=pct?'none':'';}
 function mpPreview(){const d=mpDados();const el=document.getElementById('mp_preview');if(!(d.capital_inicial>0)||!(d.pontos_mes>0)){el.innerHTML='Preencha capital e pontos por mês.';return;}
-  const c=pjCalc(d);const r0=c.rows[0];el.innerHTML=`1º mês: lote <b style="color:var(--text)">${fmt(r0.lote,2)}</b> · lucro <b style="color:var(--text)">${fmtBRL(r0.lucro)}</b> → em ${d.meses} meses: <span>${fmtBRL(c.final)}</span>`;}
+  const c=pjCalc(d);const r0=c.rows[0];el.innerHTML=`1º mês: <b style="color:var(--text)">${r0.trades} trades</b> de <b style="color:var(--text)">${fmt(r0.ptsTrade,0)} pts</b> · lote/op <b style="color:var(--text)">${fmt(r0.lote,2)}</b> · <b style="color:var(--text)">${fmtBRL(r0.lucroTrade)}</b>/trade · lucro <b style="color:var(--text)">${fmtBRL(r0.lucro)}</b> (${fmt(r0.pctM,1)}%) → em ${d.meses} meses: <span>${fmtBRL(c.final)}</span>`;}
 async function salvarProjecao(){
-  const d=mpDados();if(!d.nome||!(d.capital_inicial>0)||!(d.pontos_mes>0)){alert('Preencha nome, capital inicial e pontos por mês.');return;}
+  const d=mpDados();if(!d.nome||!(d.capital_inicial>0)||!(d.pontos_mes>0)||(d.modo==='pct'&&!(d.pct_mes>0))){alert('Preencha nome, capital inicial, pontos por mês e a % do mês.');return;}
   const id=document.getElementById('mp_id').value;let r;
   if(id){r=await api(`/api/projecoes/${id}`,{method:'PUT',body:JSON.stringify(d)});toast('Projeção atualizada ✓');}
   else{r=await api('/api/projecoes',{method:'POST',body:JSON.stringify(d)});toast('Projeção criada ✓');}

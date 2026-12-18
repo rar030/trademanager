@@ -393,9 +393,19 @@ def init_db():
         mes_inicio INTEGER NOT NULL,
         ano_inicio INTEGER NOT NULL,
         meses INTEGER NOT NULL DEFAULT 24,
+        modo TEXT NOT NULL DEFAULT 'lote',
+        pct_mes REAL NOT NULL DEFAULT 10,
+        trades_mes INTEGER NOT NULL DEFAULT 20,
         reais TEXT,
         obs TEXT,
         {_ts})""")
+    for _col, _def in (("modo", "TEXT NOT NULL DEFAULT 'lote'"), ("pct_mes", "REAL NOT NULL DEFAULT 10"), ("trades_mes", "INTEGER NOT NULL DEFAULT 20")):
+        if is_pg:
+            db.execute(f"ALTER TABLE projecoes ADD COLUMN IF NOT EXISTS {_col} {_def}")
+        else:
+            _cols = [r["name"] for r in db.execute("PRAGMA table_info(projecoes)").fetchall()]
+            if _col not in _cols:
+                db.execute(f"ALTER TABLE projecoes ADD COLUMN {_col} {_def}")
     ensure_columns(db)
     db.commit()
     db.close()
@@ -879,7 +889,7 @@ def diario_deletar(did):
     return jsonify({"success": True})
 
 # ── PROJEÇÕES DE LONGO PRAZO ──────────────────────────────────────────
-_PROJ_CAMPOS = ("nome","capital_inicial","pontos_mes","capital_por_lote","lote_step","valor_ponto","lote_max","mes_inicio","ano_inicio","meses","reais","obs")
+_PROJ_CAMPOS = ("nome","capital_inicial","pontos_mes","capital_por_lote","lote_step","valor_ponto","lote_max","mes_inicio","ano_inicio","meses","modo","pct_mes","trades_mes","reais","obs")
 
 def _proj_vals(d):
     import json as _json
@@ -897,6 +907,9 @@ def _proj_vals(d):
         int(d.get("mes_inicio") or 1),
         int(d.get("ano_inicio") or 2027),
         max(1, min(600, int(d.get("meses") or 24))),
+        "pct" if d.get("modo") == "pct" else "lote",
+        float(d.get("pct_mes") if d.get("pct_mes") not in (None, "") else 10),
+        max(1, int(d.get("trades_mes") or 20)),
         reais or "{}",
         d.get("obs") or "",
     )
