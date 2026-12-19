@@ -396,10 +396,15 @@ def init_db():
         modo TEXT NOT NULL DEFAULT 'lote',
         pct_mes REAL NOT NULL DEFAULT 10,
         trades_mes INTEGER NOT NULL DEFAULT 20,
+        assertividade REAL NOT NULL DEFAULT 0,
+        gain_pts REAL NOT NULL DEFAULT 0,
+        loss_pts REAL NOT NULL DEFAULT 0,
+        spread_pts REAL NOT NULL DEFAULT 0,
         reais TEXT,
         obs TEXT,
         {_ts})""")
-    for _col, _def in (("modo", "TEXT NOT NULL DEFAULT 'lote'"), ("pct_mes", "REAL NOT NULL DEFAULT 10"), ("trades_mes", "INTEGER NOT NULL DEFAULT 20")):
+    for _col, _def in (("modo", "TEXT NOT NULL DEFAULT 'lote'"), ("pct_mes", "REAL NOT NULL DEFAULT 10"), ("trades_mes", "INTEGER NOT NULL DEFAULT 20"),
+                       ("assertividade", "REAL NOT NULL DEFAULT 0"), ("gain_pts", "REAL NOT NULL DEFAULT 0"), ("loss_pts", "REAL NOT NULL DEFAULT 0"), ("spread_pts", "REAL NOT NULL DEFAULT 0")):
         if is_pg:
             db.execute(f"ALTER TABLE projecoes ADD COLUMN IF NOT EXISTS {_col} {_def}")
         else:
@@ -889,7 +894,7 @@ def diario_deletar(did):
     return jsonify({"success": True})
 
 # ── PROJEÇÕES DE LONGO PRAZO ──────────────────────────────────────────
-_PROJ_CAMPOS = ("nome","capital_inicial","pontos_mes","capital_por_lote","lote_step","valor_ponto","lote_max","mes_inicio","ano_inicio","meses","modo","pct_mes","trades_mes","reais","obs")
+_PROJ_CAMPOS = ("nome","capital_inicial","pontos_mes","capital_por_lote","lote_step","valor_ponto","lote_max","mes_inicio","ano_inicio","meses","modo","pct_mes","trades_mes","assertividade","gain_pts","loss_pts","spread_pts","reais","obs")
 
 def _proj_vals(d):
     import json as _json
@@ -907,9 +912,13 @@ def _proj_vals(d):
         int(d.get("mes_inicio") or 1),
         int(d.get("ano_inicio") or 2027),
         max(1, min(600, int(d.get("meses") or 24))),
-        "pct" if d.get("modo") == "pct" else "lote",
+        d.get("modo") if d.get("modo") in ("pct", "fixo") else "lote",
         float(d.get("pct_mes") if d.get("pct_mes") not in (None, "") else 10),
         max(1, int(d.get("trades_mes") or 20)),
+        max(0.0, min(100.0, float(d.get("assertividade") or 0))),
+        max(0.0, float(d.get("gain_pts") or 0)),
+        max(0.0, float(d.get("loss_pts") or 0)),
+        max(0.0, float(d.get("spread_pts") or 0)),
         reais or "{}",
         d.get("obs") or "",
     )

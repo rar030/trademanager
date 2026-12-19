@@ -282,6 +282,24 @@ canvas{display:block;}
   .grid4,.grid3,.cc-kpis,.hero-stats{grid-template-columns:1fr;}
   .mval{font-size:19px;}.ph-title{font-size:18px;}
 }
+.pj-modal{width:1020px;}
+.pj-form{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start;}
+.pj-fields{align-items:start;}
+.pj-form .field small{font-size:11px;color:var(--text3);line-height:1.35;}
+.pj-un{position:relative;display:flex;align-items:center;gap:8px;}
+.pj-un i{font-style:normal;font-size:12px;color:var(--text3);flex:none;}
+.pj-un input[readonly]{opacity:.65;cursor:default;}
+.pj-res{display:flex;flex-direction:column;gap:12px;position:sticky;top:0;}
+.pj-lot{background:var(--gold-dim);border:1px solid rgba(229,185,78,.28);border-radius:14px;padding:14px 16px;}
+.pj-lot .l{font-size:12px;color:var(--text2);}.pj-lot .v{font-size:30px;font-weight:800;color:var(--gold);letter-spacing:-.02em;line-height:1.2;}.pj-lot .s{font-size:12px;color:var(--text2);}
+.pj-dl{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:6px 14px;}
+.pj-dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;border-bottom:1px solid var(--border);}
+.pj-dl div:last-child{border-bottom:0;}.pj-dl span{color:var(--text2);}.pj-dl b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;}
+.pj-al{font-size:12.5px;line-height:1.45;border-radius:10px;padding:9px 12px;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.1);color:#fbbf24;}
+.pj-al.bad{border-color:rgba(239,68,68,.3);background:var(--red-dim);color:var(--red-t);}.pj-al.ok{border-color:rgba(34,197,94,.3);background:var(--green-dim);color:var(--green-t);}
+.pj-risco{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px;}
+.pj-risco .card{margin:0;}.pj-risco .pj-dl{background:none;border:0;padding:0;}
+@media(max-width:820px){.pj-form{grid-template-columns:minmax(0,1fr);}.pj-res{position:static;}}
 </style>
 </head>
 <body>
@@ -385,6 +403,7 @@ canvas{display:block;}
       </div>
     </div>
     <div class="grid4" id="pj_kpis"></div>
+    <div id="pj_risco" class="pj-risco"></div>
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
         <div class="card-title" style="margin:0">Evolução do investimento</div>
@@ -1341,33 +1360,38 @@ canvas{display:block;}
 
 <!-- MODAL CONTA -->
 <div class="modal-overlay" id="modal_projecao">
-  <div class="modal">
+  <div class="modal pj-modal">
     <div class="modal-title" id="mp_title">Nova projeção</div>
     <input type="hidden" id="mp_id">
-    <div class="fields" style="margin-bottom:12px">
-      <div class="field" style="grid-column:1/-1"><label>Nome da projeção *</label><input type="text" id="mp_nome" placeholder="Ex: XAUUSD 5000 pts/mês"></div>
-      <div class="field"><label>Capital inicial ($) *</label><input type="number" id="mp_capital" value="5000" step="100" oninput="mpPreview()"></div>
-      <div class="field"><label>Pontos por mês *</label><input type="number" id="mp_pontos" value="5000" step="100" oninput="mpPreview()"></div>
+    <div class="pj-form">
+     <div>
+      <div class="field" style="margin-bottom:14px"><label for="mp_nome">Nome da projeção *</label><input type="text" id="mp_nome" placeholder="Ex: XAUUSD 5000 pts/mês"></div>
+      <div class="section-head">Parâmetros</div>
+      <div class="fields pj-fields">
+        <div class="field"><label for="mp_capital">Capital da conta *</label><div class="pj-un"><i>$</i><input type="number" inputmode="decimal" id="mp_capital" value="5000" step="100" min="0" oninput="mpPreview()"></div></div>
+        <div class="field"><label for="mp_modo">Cálculo do lote</label><select id="mp_modo" onchange="mpModo();mpPreview()"><option value="pct">Pela % do mês (juros compostos)</option><option value="fixo">Pela % do mês (lote fixo)</option><option value="lote">Por capital (planilha)</option></select></div>
+        <div class="field" id="mp_pct_wrap"><label for="mp_pct">Meta mensal *</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_pct" value="10" step="0.5" min="0" oninput="mpPreview()"><i>%</i></div></div>
+        <div class="field" id="mp_cpl_wrap"><label for="mp_cpl">Capital para cada passo do lote</label><div class="pj-un"><i>$</i><input type="number" inputmode="decimal" id="mp_cpl" value="500" step="50" oninput="mpPreview()"></div></div>
+        <div class="field"><label for="mp_pontos">Meta mensal em pontos *</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_pontos" value="5000" step="100" min="1" oninput="mpPreview()"><i>pts</i></div></div>
+        <div class="field"><label for="mp_wr">Assertividade</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_wr" value="68" step="1" min="1" max="99" oninput="mpPreview()"><i>%</i></div></div>
+        <div class="field"><label for="mp_spread">Custo por operação (spread)</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_spread" value="0" step="5" min="0" oninput="mpPreview()"><i>pts</i></div></div>
+        <div class="field"><label for="mp_gain">Alvo por operação (gain)</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_gain" value="1500" step="50" min="1" oninput="mpPreview()"><i>pts</i></div></div>
+        <div class="field"><label for="mp_loss">Stop por operação (loss)</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_loss" value="1500" step="50" min="1" oninput="mpPreview()"><i>pts</i></div></div>
+        <div class="field"><label for="mp_trades">Trades por mês</label><div class="pj-un"><input type="number" inputmode="decimal" id="mp_trades" value="20" step="1" min="1" oninput="mpPreview()"></div><small><span id="mp_trades_hint"></span></small></div>
+        <div class="field"><label for="mp_vp">Valor de 1 ponto por 1 lote</label><div class="pj-un"><i>$</i><input type="number" inputmode="decimal" id="mp_vp" value="1" step="0.01" min="0.01" oninput="mpPreview()"></div><small>Ouro com lote de 100 oz: 1 ponto = $ 0,01 de variação. Confira na corretora.</small></div>
+      </div>
+      <div class="section-head" style="margin-top:16px">Período e limites</div>
+      <div class="fields-3">
+        <div class="field"><label for="mp_mes">Mês inicial</label><select id="mp_mes"></select></div>
+        <div class="field"><label for="mp_ano">Ano inicial</label><input type="number" id="mp_ano" value="2027" oninput="mpPreview()"></div>
+        <div class="field"><label for="mp_meses">Duração (meses)</label><input type="number" id="mp_meses" value="24" min="1" max="600" oninput="mpPreview()"></div>
+        <div class="field"><label for="mp_step">Passo do lote</label><input type="number" id="mp_step" value="0.01" step="0.01" oninput="mpPreview()"></div>
+        <div class="field"><label for="mp_lotemax">Lote máx. (0 = livre)</label><input type="number" id="mp_lotemax" value="0" step="0.01" oninput="mpPreview()"></div>
+        <div class="field"><label for="mp_obs">Observação</label><input type="text" id="mp_obs" placeholder="Opcional"></div>
+      </div>
+     </div>
+     <div class="pj-res" id="mp_preview" aria-live="polite"></div>
     </div>
-    <div class="fields-3" style="margin-bottom:12px">
-      <div class="field"><label>Trades por mês *</label><input type="number" id="mp_trades" value="20" min="1" step="1" oninput="mpPreview()"></div>
-      <div class="field"><label>Cálculo do lote</label><select id="mp_modo" onchange="mpModo();mpPreview()"><option value="pct">Pela % do mês</option><option value="lote">Por capital (planilha)</option></select></div>
-      <div class="field" id="mp_pct_wrap"><label>% do mês (meta) *</label><input type="number" id="mp_pct" value="10" step="0.5" oninput="mpPreview()"></div>
-      <div class="field" id="mp_cpl_wrap"><label>Capital para cada passo ($)</label><input type="number" id="mp_cpl" value="500" step="50" oninput="mpPreview()"></div>
-    </div>
-    <div class="section-head" style="margin-top:6px">Lote e período</div>
-    <div class="fields-3" style="margin-bottom:12px">
-      <div class="field"><label>Passo do lote</label><input type="number" id="mp_step" value="0.01" step="0.01" oninput="mpPreview()"></div>
-      <div class="field"><label>Lote máximo (0 = sem limite)</label><input type="number" id="mp_lotemax" value="0" step="0.01" oninput="mpPreview()"></div>
-      <div class="field"><label>Valor do ponto por 1 lote ($)</label><input type="number" id="mp_vp" value="1" step="0.1" oninput="mpPreview()"></div>
-      <div class="field"><label>Mês inicial</label><select id="mp_mes"></select></div>
-      <div class="field"><label>Ano inicial</label><input type="number" id="mp_ano" value="2027" oninput="mpPreview()"></div>
-    </div>
-    <div class="fields" style="margin-bottom:12px">
-      <div class="field"><label>Duração (meses)</label><input type="number" id="mp_meses" value="24" min="1" max="600" oninput="mpPreview()"></div>
-      <div class="field"><label>Observação</label><input type="text" id="mp_obs" placeholder="Opcional"></div>
-    </div>
-    <div class="acerto-preview" id="mp_preview" style="display:block;line-height:1.8">—</div>
     <div class="btn-row" style="margin-top:18px;justify-content:flex-end">
       <button class="btn-secondary" onclick="fecharModal('modal_projecao')">Cancelar</button>
       <button class="btn-primary" onclick="salvarProjecao()">Salvar projeção</button>
@@ -2589,12 +2613,12 @@ function pjAtual(){return PROJECOES.find(p=>p.id===pjSelId);}
 function pjReais(p){try{const r=typeof p.reais==='string'?JSON.parse(p.reais||'{}'):(p.reais||{});return r||{};}catch(e){return {};}}
 function pjCalc(p){
   const cap=+p.capital_inicial, pts=+p.pontos_mes, cpl=+p.capital_por_lote||500, step=+p.lote_step||0.01, vp=+p.valor_ponto||1, lmax=+p.lote_max||0;
-  const modoPct=p.modo==='pct', pctMes=+p.pct_mes||0, trades=Math.max(1,+p.trades_mes||20);
+  const modoFixo=p.modo==='fixo', modoPct=p.modo==='pct'||modoFixo, pctMes=+p.pct_mes||0, est=pjEstat(p), trades=est.auto&&est.exp>0?est.trades:Math.max(1,+p.trades_mes||20);
   const reais=pjReais(p); const rows=[]; let inv=cap; let invReal=cap; let realAte=-1; let quebrou=false;
   for(let i=0;i<(+p.meses||24);i++){
     const mIdx=((+p.mes_inicio||1)-1+i)%12; const ano=(+p.ano_inicio||2027)+Math.floor(((+p.mes_inicio||1)-1+i)/12);
     let lote;
-    if(modoPct){const alvo=inv*pctMes/100; lote=pts>0&&vp>0?Math.floor(alvo/(pts*vp)/step+1e-9)*step:0; if(lote<step)lote=step;}
+    if(modoPct){const alvo=(modoFixo?cap:inv)*pctMes/100; lote=pts>0&&vp>0?Math.floor(alvo/(pts*vp)/step+1e-9)*step:0; if(lote<step)lote=step;}
     else lote=Math.floor(inv/cpl+1e-9)*step;
     if(lmax>0)lote=Math.min(lote,lmax); lote=Math.round(lote*100)/100;
     const lucro=Math.round(pts*lote*vp*100)/100;
@@ -2608,6 +2632,35 @@ function pjCalc(p){
   }
   return {rows,final:inv,realAte};
 }
+// Estatística por operação: só quando assertividade, alvo e stop estão preenchidos
+function pjEstat(p){
+  const wr=(+p.assertividade||0)/100,gain=+p.gain_pts||0,loss=+p.loss_pts||0,sp=+p.spread_pts||0;
+  const auto=wr>0&&wr<1&&gain>0&&loss>0; if(!auto)return{auto:false};
+  const exp=wr*gain-(1-wr)*loss-sp;
+  return{auto,wr,gain,loss,sp,exp,trades:exp>0?(+p.pontos_mes||0)/exp:Infinity,minWr:(loss+sp)/(gain+loss)*100};
+}
+function pjRisco(p,c){
+  const e=pjEstat(p); if(!e.auto)return null;
+  const cap=+p.capital_inicial,vp=+p.valor_ponto||1,lote=c.rows[0].lote;
+  const win=lote*(e.gain-e.sp)*vp,perda=lote*(e.loss+e.sp)*vp,risco=cap>0?perda/cap*100:0;
+  const total=e.exp>0?e.trades*c.rows.length:0,seq=total>1?Math.log(total)/Math.log(1/(1-e.wr)):0;
+  return{...e,lote,win,perda,risco,total,seq,dd:seq*perda,ddPct:seq*risco,p3:Math.pow(1-e.wr,3)*100};
+}
+function pjAlertas(p,c,k){
+  const a=[],r0=c.rows[0];
+  if(k&&!(k.exp>0))a.push(['bad',`A expectativa por operação é zero ou negativa. Com esse alvo, stop e spread é preciso acertar mais de ${fmt(k.minWr,1)}%.`]);
+  else if(k){
+    if(k.risco>3+1e-9)a.push(['bad',`Risco de ${fmt(k.risco,1)}% do capital por operação. Acima de 3%, poucas perdas seguidas comprometem a conta.`]);
+    else if(k.risco>2+1e-9)a.push(['',`Risco de ${fmt(k.risco,1)}% por operação é agressivo. Considere uma meta menor ou um stop mais curto.`]);
+    else a.push(['ok',`Risco de ${fmt(k.risco,1)}% por operação, até o limite de 2%.`]);
+  }
+  if(p.modo!=='lote'&&+p.pct_mes>0&&Math.abs(r0.pctM-p.pct_mes)>0.05)a.push(['',`Pelo arredondamento ou limite do lote, o 1º mês fica em ${fmt(r0.pctM,1)}%, e não ${fmt(p.pct_mes,1)}%.`]);
+  return a.map(x=>`<div class="pj-al ${x[0]}">${x[1]}</div>`).join('');
+}
+const pjLin=(l,v,c)=>`<div><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+function pjLinOp(k){return pjLin('Expectativa líquida',fmt(k.exp,0)+' pts',rc(k.exp))+pjLin('Ganho se acertar',fmtBRL(k.win),'var(--green-t)')+pjLin('Perda se errar','-'+fmtBRL(k.perda),'var(--red-t)')+pjLin('Risco sobre o capital',fmt(k.risco,1)+'%')+pjLin('Acertos / erros por mês',k.exp>0?fmt(k.trades*k.wr,1)+' / '+fmt(k.trades*(1-k.wr),1):'—')+pjLin('Assertividade mínima',fmt(k.minWr,1)+'%');}
+function pjLinSeq(k){const ok=k.seq>0;return pjLin('Operações no período',ok?fmt(k.total,0):'—')+pjLin('Stops seguidos esperados',ok?fmt(k.seq,1):'—')+pjLin('Drawdown esperado',ok?`-${fmtBRL(k.dd)} (${fmt(k.ddPct,1)}%)`:'—','var(--red-t)')+pjLin('Chance de 3 stops seguidos',fmt(k.p3,1)+'%');}
+function pjTrades(v){return fmt(v,Number.isInteger(v)?0:1);}
 async function renderProjecoes(){
   try{PROJECOES=await api('/api/projecoes');}catch(e){PROJECOES=[];}
   if(!Array.isArray(PROJECOES))PROJECOES=[];
@@ -2621,8 +2674,8 @@ async function renderProjecoes(){
 function renderProjecaoDetalhe(){
   const p=pjAtual();if(!p)return;const c=pjCalc(p);const R=c.rows;const cap=+p.capital_inicial;
   document.getElementById('pj_nome').textContent=p.nome;
-  const regra=p.modo==='pct'?`meta ${fmt(p.pct_mes,1)}% ao mês`:`${fmt(p.lote_step,2)} lote a cada ${fmtBRL(p.capital_por_lote)}`;
-  document.getElementById('pj_desc').textContent=`${fmtBRL(cap)} inicial · ${fmt(p.pontos_mes,0)} pts/mês · ${R[0].trades} trades/mês (${fmt(R[0].ptsTrade,0)} pts/trade) · ${regra}${+p.lote_max>0?' · lote máx '+fmt(p.lote_max,2):''} · início ${PJ_MESES[(p.mes_inicio||1)-1]}/${p.ano_inicio}${p.obs?' · '+p.obs:''}`;
+  const regra=p.modo!=='lote'?`meta ${fmt(p.pct_mes,1)}% ao mês${p.modo==='fixo'?' (lote fixo)':''}`:`${fmt(p.lote_step,2)} lote a cada ${fmtBRL(p.capital_por_lote)}`;
+  document.getElementById('pj_desc').textContent=`${fmtBRL(cap)} inicial · ${fmt(p.pontos_mes,0)} pts/mês · ${pjTrades(R[0].trades)} trades/mês (${fmt(R[0].ptsTrade,0)} pts/trade) · ${regra}${+p.lote_max>0?' · lote máx '+fmt(p.lote_max,2):''} · início ${PJ_MESES[(p.mes_inicio||1)-1]}/${p.ano_inicio}${p.obs?' · '+p.obs:''}`;
   const ult=R[R.length-1]; const retF=(c.final-cap)/cap*100;
   let kReal=`<div class="metric"><div class="mlabel">Acompanhamento real</div><div class="mval" style="color:var(--text3)">—</div><div class="msub">Lance o lucro real na tabela</div></div>`;
   let kDif='';
@@ -2634,10 +2687,18 @@ function renderProjecaoDetalhe(){
     <div class="metric"><div class="mlabel">Capital inicial</div><div class="mval">${fmtBRL(cap)}</div><div class="msub">${PJ_MESES[R[0].mIdx]}/${R[0].ano}</div></div>
     <div class="metric"><div class="mlabel">Projetado em ${ult.mes}/${ult.ano}</div><div class="mval" style="color:var(--gold)">${fmtBRL(c.final)}</div><div class="msub" style="color:var(--green-t)">+${fmt(retF,0)}% em ${R.length} meses</div></div>
     ${kReal}${kDif}`;
+  const k=pjRisco(p,c);const rk=document.getElementById('pj_risco');rk.style.display=k?'':'none';
+  if(k){
+    const st=+p.lote_step||0.01,vp=+p.valor_ponto||1;
+    const ls=[...new Set([.25,.5,.75,1,1.25].map(x=>Math.max(st,Math.round(k.lote*x/st)*st).toFixed(2)))].map(Number);
+    rk.innerHTML=`<div class="card"><div class="card-title">Por operação · 1º mês</div><div class="pj-dl">${pjLinOp(k)}</div></div>
+    <div class="card"><div class="card-title">Risco de sequência</div><div class="pj-dl">${pjLinSeq(k)}</div><div style="margin-top:10px">${pjAlertas(p,c,k)}</div></div>
+    <div class="card"><div class="card-title">Comparação de lotes · 1º mês</div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Lote</th><th>Risco/op.</th><th>Lucro/mês</th><th>% mês</th></tr></thead><tbody>${ls.map(l=>{const at=Math.abs(l-k.lote)<0.001,m=l*p.pontos_mes*vp;return `<tr${at?' style="background:var(--gold-dim);font-weight:700"':''}><td>${fmt(l,2)}</td><td>${fmt(l*(k.loss+k.sp)*vp/cap*100,1)}%</td><td>${fmtBRL(m)}</td><td>${fmt(m/cap*100,1)}%</td></tr>`;}).join('')}</tbody></table></div></div>`;
+  }
   const tb=document.getElementById('pj_tbl');
   tb.innerHTML=`<thead><tr><th>Mês</th><th>Ano</th><th>Investimento</th><th>Pontos mês</th><th>Trades</th><th>Lote/op</th><th>Lucro/trade</th><th>Lucro mês</th><th>% mês</th><th>% acum.</th><th class="sep">Lucro real</th><th>Saldo real</th><th>% real</th><th>Diferença</th></tr></thead><tbody>${
     R.map(r=>`<tr class="${r.fimAno?'ano-fim':''} ${r.i===c.realAte+1?'atual':''}">
-      <td class="em">${r.mes}</td><td>${r.ano}</td><td class="proj">${fmtBRL(r.inv)}</td><td>${fmt(r.pts,0)}</td><td>${r.trades}</td><td class="proj"><b>${fmt(r.lote,2)}</b></td><td>${fmtBRL(r.lucroTrade)}</td>
+      <td class="em">${r.mes}</td><td>${r.ano}</td><td class="proj">${fmtBRL(r.inv)}</td><td>${fmt(r.pts,0)}</td><td>${pjTrades(r.trades)}</td><td class="proj"><b>${fmt(r.lote,2)}</b></td><td>${fmtBRL(r.lucroTrade)}</td>
       <td class="proj">${fmtBRL(r.lucro)}</td><td>${fmt(r.pctM,1)}%</td><td><span class="pj-pill" style="background:var(--green-dim);color:var(--green-t)">${fmt(r.acum,0)}%</span></td>
       <td class="sep"><input class="pj-in" type="number" step="0.01" placeholder="—" value="${r.real!==null?r.real:''}" onchange="pjSetReal(${r.i},this.value)"></td>
       <td>${r.saldoReal!==null?fmtBRL(r.saldoReal):'<span style="color:var(--text3)">—</span>'}</td>
@@ -2671,21 +2732,35 @@ function pjSetReal(i,val){
 }
 function abrirModalProjecao(p){
   const sel=document.getElementById('mp_mes');sel.innerHTML=PJ_MESES.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
-  const d=p||{nome:'',modo:'pct',pct_mes:10,trades_mes:20,capital_inicial:5000,pontos_mes:5000,capital_por_lote:500,lote_step:0.01,lote_max:0,valor_ponto:1,mes_inicio:new Date().getMonth()+2>12?1:new Date().getMonth()+2,ano_inicio:new Date().getFullYear()+(new Date().getMonth()===11?1:0),meses:24,obs:''};
+  const d=p||{nome:'',modo:'pct',pct_mes:10,trades_mes:20,assertividade:68,gain_pts:1500,loss_pts:1500,spread_pts:0,capital_inicial:5000,pontos_mes:5000,capital_por_lote:500,lote_step:0.01,lote_max:0,valor_ponto:1,mes_inicio:new Date().getMonth()+2>12?1:new Date().getMonth()+2,ano_inicio:new Date().getFullYear()+(new Date().getMonth()===11?1:0),meses:24,obs:''};
   document.getElementById('mp_title').textContent=p?'Editar projeção':'Nova projeção';
   document.getElementById('mp_id').value=p?p.id:'';
   const set=(id,v)=>document.getElementById(id).value=v;
   set('mp_nome',d.nome);set('mp_capital',d.capital_inicial);set('mp_pontos',d.pontos_mes);set('mp_cpl',d.capital_por_lote);set('mp_step',d.lote_step);
-  set('mp_modo',d.modo||'lote');set('mp_pct',d.pct_mes??10);set('mp_trades',d.trades_mes||20);mpModo();
+  set('mp_modo',d.modo||'lote');set('mp_pct',d.pct_mes??10);set('mp_trades',d.trades_mes||20);set('mp_wr',+d.assertividade||'');set('mp_gain',+d.gain_pts||'');set('mp_loss',+d.loss_pts||'');set('mp_spread',+d.spread_pts||0);mpTradesManual=d.trades_mes||20;mpAuto=false;mpModo();
   set('mp_lotemax',d.lote_max);set('mp_vp',d.valor_ponto);set('mp_mes',d.mes_inicio);set('mp_ano',d.ano_inicio);set('mp_meses',d.meses);set('mp_obs',d.obs||'');
   mpPreview();abrirModal('modal_projecao');
 }
-function mpDados(){const g=id=>document.getElementById(id).value;return{nome:g('mp_nome').trim(),capital_inicial:+g('mp_capital'),pontos_mes:+g('mp_pontos'),capital_por_lote:+g('mp_cpl')||500,lote_step:+g('mp_step')||0.01,lote_max:+g('mp_lotemax')||0,valor_ponto:+g('mp_vp')||1,mes_inicio:+g('mp_mes'),ano_inicio:+g('mp_ano'),meses:+g('mp_meses')||24,obs:g('mp_obs'),modo:g('mp_modo'),pct_mes:+g('mp_pct')||0,trades_mes:Math.max(1,+g('mp_trades')||20)};}
-function mpModo(){const pct=document.getElementById('mp_modo').value==='pct';document.getElementById('mp_pct_wrap').style.display=pct?'':'none';document.getElementById('mp_cpl_wrap').style.display=pct?'none':'';}
-function mpPreview(){const d=mpDados();const el=document.getElementById('mp_preview');if(!(d.capital_inicial>0)||!(d.pontos_mes>0)){el.innerHTML='Preencha capital e pontos por mês.';return;}
-  const c=pjCalc(d);const r0=c.rows[0];el.innerHTML=`1º mês: <b style="color:var(--text)">${r0.trades} trades</b> de <b style="color:var(--text)">${fmt(r0.ptsTrade,0)} pts</b> · lote/op <b style="color:var(--text)">${fmt(r0.lote,2)}</b> · <b style="color:var(--text)">${fmtBRL(r0.lucroTrade)}</b>/trade · lucro <b style="color:var(--text)">${fmtBRL(r0.lucro)}</b> (${fmt(r0.pctM,1)}%) → em ${d.meses} meses: <span>${fmtBRL(c.final)}</span>`;}
+function mpDados(){const g=id=>document.getElementById(id).value;return{nome:g('mp_nome').trim(),capital_inicial:+g('mp_capital'),pontos_mes:+g('mp_pontos'),capital_por_lote:+g('mp_cpl')||500,lote_step:+g('mp_step')||0.01,lote_max:+g('mp_lotemax')||0,valor_ponto:+g('mp_vp')||1,mes_inicio:+g('mp_mes'),ano_inicio:+g('mp_ano'),meses:+g('mp_meses')||24,obs:g('mp_obs'),modo:g('mp_modo'),pct_mes:+g('mp_pct')||0,trades_mes:Math.max(1,Math.ceil(+g('mp_trades')||20)),assertividade:+g('mp_wr')||0,gain_pts:+g('mp_gain')||0,loss_pts:+g('mp_loss')||0,spread_pts:+g('mp_spread')||0};}
+let mpTradesManual=20,mpAuto=false;
+function mpModo(){const pct=document.getElementById('mp_modo').value!=='lote';document.getElementById('mp_pct_wrap').style.display=pct?'':'none';document.getElementById('mp_cpl_wrap').style.display=pct?'none':'';}
+function mpPreview(){
+  let d=mpDados();const el=document.getElementById('mp_preview'),tr=document.getElementById('mp_trades'),e=pjEstat(d);
+  if(e.auto){if(!mpAuto)mpTradesManual=tr.value||mpTradesManual;tr.value=e.exp>0&&d.pontos_mes>0?Math.round(e.trades*10)/10:'';}
+  else if(mpAuto)tr.value=mpTradesManual;
+  mpAuto=e.auto;tr.readOnly=e.auto;
+  document.getElementById('mp_trades_hint').textContent=e.auto?'Calculado: meta em pontos ÷ expectativa.':'Preencha assertividade, alvo e stop para calcular.';
+  d=mpDados();
+  if(!(d.capital_inicial>0)||!(d.pontos_mes>0)){el.innerHTML='<div class="pj-al">Preencha o capital e a meta em pontos.</div>';return;}
+  const c=pjCalc(d),r0=c.rows[0],k=pjRisco(d,c),ok=!k||k.exp>0;
+  el.innerHTML=`<div class="pj-lot"><div class="l">Lote por operação · 1º mês</div><div class="v">${fmt(r0.lote,2)}</div><div class="s">1 ponto = ${fmtBRL(r0.lote*d.valor_ponto)}</div></div>
+    ${pjAlertas(d,c,k)}
+    <div class="pj-dl">${pjLin('Lucro no 1º mês',ok?`${fmtBRL(r0.lucro)} (${fmt(r0.pctM,1)}%)`:'—','var(--green-t)')}${pjLin('Trades por mês',ok?pjTrades(r0.trades):'—')}${pjLin(`Saldo em ${c.rows.length} meses`,ok?fmtBRL(c.final):'—','var(--gold)')}</div>
+    ${k?`<div class="pj-dl">${pjLinOp(k)}</div><div class="pj-dl">${pjLinSeq(k)}</div>`:''}`;
+}
 async function salvarProjecao(){
-  const d=mpDados();if(!d.nome||!(d.capital_inicial>0)||!(d.pontos_mes>0)||(d.modo==='pct'&&!(d.pct_mes>0))){alert('Preencha nome, capital inicial, pontos por mês e a % do mês.');return;}
+  const d=mpDados();if(!d.nome||!(d.capital_inicial>0)||!(d.pontos_mes>0)||(d.modo!=='lote'&&!(d.pct_mes>0))){alert('Preencha nome, capital, meta em pontos e a meta mensal em %.');return;}
+  const est=pjEstat(d);if(est.auto&&!(est.exp>0)){alert('A expectativa por operação é zero ou negativa. Ajuste assertividade, alvo, stop ou spread.');return;}
   const id=document.getElementById('mp_id').value;let r;
   if(id){r=await api(`/api/projecoes/${id}`,{method:'PUT',body:JSON.stringify(d)});toast('Projeção atualizada ✓');}
   else{r=await api('/api/projecoes',{method:'POST',body:JSON.stringify(d)});toast('Projeção criada ✓');}
